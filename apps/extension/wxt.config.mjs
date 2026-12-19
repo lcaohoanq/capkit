@@ -5,8 +5,8 @@ export default defineConfig({
   imports: false,
   manifest: {
     name: "CapKit",
-    icons: {16:"/icons/capkit-16.svg",48:"/icons/capkit-48.svg",128:"/icons/capkit.svg"},
-    action: {default_icon:{16:"/icons/capkit-16.svg",48:"/icons/capkit-48.svg"}},
+    icons: {16:"/icons/capkit-16.png",48:"/icons/capkit-48.png",128:"/icons/capkit.png"},
+    action: {default_icon:{16:"/icons/capkit-16.png",48:"/icons/capkit-48.png"}},
     minimum_chrome_version: "116",
     description:
       "Capture screenshots and record tabs, windows, screens or camera locally.",
