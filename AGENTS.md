@@ -8,4 +8,6 @@ Run npm test and npm run build from the root. For capture changes also exercise 
 
 ## Phase completion
 
+Before editing, create and switch to a dedicated branch from the intended base, or continue on the existing branch for the same task. Never commit or push directly to main. Use a pull request for changes to main. Release scripts must not update main.
+
 After each completed phase, run the relevant checks, review the staged diff, commit the phase changes and push the current branch to origin. Keep unrelated changes and generated artifacts out of the commit. Verify the remote commit and report any failed checks or push failures. Never force-push to resolve divergence.
