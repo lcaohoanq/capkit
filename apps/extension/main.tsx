@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Scissors,
+  Frame,
   Video,
   Scan,
   ScanLine,
@@ -160,6 +161,10 @@ function Editor() {
     | { kind: "mark"; x: number; y: number; arrow: boolean };
   const [edits, edit] = useState<Edit[]>([]);
   const [arrow, tool] = useState(false);
+  const [frame, setFrame] = useState(false);
+  const [background, setBackground] = useState('#e9edf2');
+  const [padding, setPadding] = useState(48);
+  const [radius, setRadius] = useState(16);
   const bounds = edits
     .slice()
     .reverse()
@@ -205,9 +210,24 @@ function Editor() {
       source = image.current;
     if (!el || !source) return;
     const ctx = el.getContext("2d")!;
-    el.width = box.w;
-    el.height = box.h;
-    ctx.drawImage(source, box.x, box.y, box.w, box.h, 0, 0, box.w, box.h);
+    const inset = frame ? padding : 0;
+    el.width = box.w + inset * 2;
+    el.height = box.h + inset * 2;
+    ctx.clearRect(0, 0, el.width, el.height);
+    ctx.fillStyle = background;
+    ctx.fillRect(0, 0, el.width, el.height);
+    if (frame) {
+      ctx.save();
+      ctx.shadowColor = 'rgba(12,18,30,.28)';
+      ctx.shadowBlur = Math.max(8, padding * .3);
+      ctx.shadowOffsetY = Math.max(3, padding * .1);
+      ctx.beginPath();
+      ctx.roundRect(inset, inset, box.w, box.h, radius);
+      ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.restore();
+      ctx.save(); ctx.beginPath(); ctx.roundRect(inset, inset, box.w, box.h, radius); ctx.clip();
+    }
+    ctx.drawImage(source, box.x, box.y, box.w, box.h, inset, inset, box.w, box.h);
+    if (frame) ctx.restore();
     const r = Math.max(14, box.w / 90);
     ctx.font = "bold " + r + "px sans-serif";
     ctx.textAlign = "center";
@@ -215,8 +235,8 @@ function Editor() {
     edits
       .filter((item) => item.kind === "mark")
       .forEach((m, i) => {
-        const x = m.x - box.x,
-          y = m.y - box.y;
+        const x = m.x - box.x + inset,
+          y = m.y - box.y + inset;
         ctx.fillStyle = "#25edaa";
         ctx.beginPath();
         ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -235,7 +255,7 @@ function Editor() {
       ctx.lineWidth = 3;
       ctx.strokeRect(x, y, w, h);
     }
-  }, [ready, bounds, edits, drag]);
+  }, [ready, bounds, edits, drag, frame, background, padding, radius]);
   function point(e: React.PointerEvent) {
     const rect = e.currentTarget.getBoundingClientRect();
     return {
@@ -297,6 +317,9 @@ function Editor() {
             >
               Arrow
             </button>
+            <button aria-pressed={frame} onClick={() => setFrame(!frame)}><Frame/>Frame</button>
+            <label className="capture-style">Background<input aria-label="Background color" type="color" value={background} onChange={e => setBackground(e.target.value)}/></label>
+            {frame && <><label className="capture-style">Padding<input aria-label="Frame padding" type="range" min="0" max="120" value={padding} onChange={e=>setPadding(+e.target.value)}/></label><label className="capture-style">Corners<input aria-label="Frame corners" type="range" min="0" max="48" value={radius} onChange={e=>setRadius(+e.target.value)}/></label></>}
             <IconButton
               label="Undo"
               icon={Undo2}
@@ -331,12 +354,13 @@ function Editor() {
           say("");
           if (!selecting) {
             const p = point(e);
+            const inset = frame ? padding : 0;
             edit([
               ...edits,
               {
                 kind: "mark",
-                x: box.x + p.x * box.w,
-                y: box.y + p.y * box.h,
+                x: box.x + (p.x * (box.w + inset * 2) - inset),
+                y: box.y + (p.y * (box.h + inset * 2) - inset),
                 arrow,
               },
             ]);
