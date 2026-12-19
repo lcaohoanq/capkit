@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import {
   Scissors,
   Frame,
+  ImagePlus,
   Video,
   Scan,
   ScanLine,
@@ -163,6 +164,8 @@ function Editor() {
   const [arrow, tool] = useState(false);
   const [frame, setFrame] = useState(false);
   const [background, setBackground] = useState('#e9edf2');
+  const [wallpaper, setWallpaper] = useState<string | null>(null);
+  const wallpaperImage = useRef<HTMLImageElement | null>(null);
   const [padding, setPadding] = useState(48);
   const [radius, setRadius] = useState(16);
   const bounds = edits
@@ -206,6 +209,13 @@ function Editor() {
   const ref = image.current;
   const box = bounds ?? { x: 0, y: 0, w: ref?.width || 1, h: ref?.height || 1 };
   useEffect(() => {
+    if (!wallpaper) { wallpaperImage.current = null; return; }
+    const img = new Image();
+    img.onload = () => { wallpaperImage.current = img; setReady(v => v); };
+    img.src = chrome.runtime.getURL(wallpaper);
+    return () => { img.onload = null; };
+  }, [wallpaper]);
+  useEffect(() => {
     const el = canvas.current,
       source = image.current;
     if (!el || !source) return;
@@ -216,6 +226,12 @@ function Editor() {
     ctx.clearRect(0, 0, el.width, el.height);
     ctx.fillStyle = background;
     ctx.fillRect(0, 0, el.width, el.height);
+    if (wallpaperImage.current) {
+      const img = wallpaperImage.current;
+      const scale = Math.max(el.width / img.width, el.height / img.height);
+      const w = img.width * scale, h = img.height * scale;
+      ctx.drawImage(img, (el.width-w)/2, (el.height-h)/2, w, h);
+    }
     if (frame) {
       ctx.save();
       ctx.shadowColor = 'rgba(12,18,30,.28)';
@@ -255,7 +271,7 @@ function Editor() {
       ctx.lineWidth = 3;
       ctx.strokeRect(x, y, w, h);
     }
-  }, [ready, bounds, edits, drag, frame, background, padding, radius]);
+  }, [ready, bounds, edits, drag, frame, background, wallpaper, padding, radius]);
   function point(e: React.PointerEvent) {
     const rect = e.currentTarget.getBoundingClientRect();
     return {
@@ -318,7 +334,9 @@ function Editor() {
               Arrow
             </button>
             <button aria-pressed={frame} onClick={() => setFrame(!frame)}><Frame/>Frame</button>
-            <label className="capture-style">Background<input aria-label="Background color" type="color" value={background} onChange={e => setBackground(e.target.value)}/></label>
+            <label className="capture-style">Color<input aria-label="Background color" type="color" value={background} onChange={e => {setWallpaper(null);setBackground(e.target.value)}}/></label>
+            <label className="capture-style upload-wallpaper"><ImagePlus/><span>Upload</span><input aria-label="Upload a background image" type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>{const file=e.target.files?.[0];if(file){setWallpaper(URL.createObjectURL(file));}e.target.value=''}}/></label>
+            <div className="wallpapers" role="group" aria-label="Bundled backgrounds">{['aurora','sunset','ocean','orchid','citrus','rose','glacier','ember'].map(name=><button key={name} aria-label={name+' wallpaper'} aria-pressed={wallpaper===`wallpapers/${name}.svg`} className="wallpaper-swatch" style={{backgroundImage:`url(${chrome.runtime.getURL(`wallpapers/${name}.svg`)})`}} onClick={()=>setWallpaper(`wallpapers/${name}.svg`)}/>)}</div>
             {frame && <><label className="capture-style">Padding<input aria-label="Frame padding" type="range" min="0" max="120" value={padding} onChange={e=>setPadding(+e.target.value)}/></label><label className="capture-style">Corners<input aria-label="Frame corners" type="range" min="0" max="48" value={radius} onChange={e=>setRadius(+e.target.value)}/></label></>}
             <IconButton
               label="Undo"

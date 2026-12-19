@@ -43,3 +43,8 @@ canvas {
 .capture-style{display:flex;align-items:center;gap:5px;padding:5px 8px;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:12px}
 .capture-style input[type=color]{width:25px;height:25px;padding:0;border:0;background:transparent;cursor:pointer}
 .capture-style input[type=range]{width:76px;margin:0;accent-color:var(--green)}
+.wallpapers{display:grid;grid-template-columns:repeat(8,30px);gap:5px;align-items:center}
+.wallpaper-swatch{width:30px;height:25px;padding:0;border:2px solid var(--panel);background-size:cover;background-position:center;border-radius:6px;box-shadow:0 0 0 1px var(--line)}
+.wallpaper-swatch[aria-pressed=true]{box-shadow:0 0 0 2px var(--green)}
+.upload-wallpaper{position:relative;cursor:pointer}.upload-wallpaper input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+@media(max-width:480px){.tools{width:100%}.wallpapers{grid-template-columns:repeat(8,minmax(22px,1fr));width:100%}.wallpaper-swatch{width:100%}}
