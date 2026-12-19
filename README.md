@@ -129,3 +129,7 @@ Both deletion options default to off. **Find duplicates** compares file contents
 
 - Enabling retention permanently removes completed recordings and notes older than the chosen age on future recorder launches, including unexported footage. Partial recordings and separate editor drafts are excluded.
 - On browsers with a save picker, opening a completed recording directly from the recorder offers a one-project option to remove the original after **Export all**. It checks the saved bytes, duration and source identity. Removed footage is lost. Selection exports, ordinary browser downloads and CLI commands never trigger this option.
+
+### Shared wallpapers
+
+Add JPG, JPEG, PNG, WebP or SVG originals to `packages/assets/wallpapers/` with lowercase extensions and unique filenames before the extension. Run `pnpm assets:generate` with ImageMagick 7 installed to create missing 96 × 72 WebP previews in `packages/assets/wallpaper-thumbnails/`. Existing previews are preserved. To refresh one, remove its preview and run the command again. Rebuild the extension to update the gallery.

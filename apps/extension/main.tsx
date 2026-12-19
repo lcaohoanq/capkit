@@ -21,7 +21,7 @@ import { Brand, IconButton } from "../../packages/ui";
 import "../../packages/ui/tokens.css";
 import "../playground/style.css";
 import "./extension.css";
-import { wallpapers } from "./wallpapers";
+import { wallpapers } from "../../packages/assets";
 import { crop } from "./geometry.js";
 type Listener = (
   message: { action?: string; key?: string },

@@ -11,4 +11,4 @@ Keep the popup near 378px wide. Preserve the compact mode rows with an icon, lab
 
 Check both themes, narrow widths, keyboard focus and disabled controls. Walk the relevant workflow through success, cancellation and error. For real capture screens verify that placeholder actions and sample media stay in the playground.
 
-For screenshot backgrounds use the bundled `apps/extension/public/wallpapers` gallery. Keep wallpaper choices local and include the selected background in both the canvas preview and exported PNG.
+For screenshot backgrounds use the bundled `packages/assets/wallpapers` gallery. Keep wallpaper choices local and include the selected background in both the canvas preview and exported PNG.

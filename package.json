@@ -12,7 +12,8 @@
     "extension:zip": "wxt zip apps/extension --mv3",
     "editor": "vite apps/editor",
     "capkit": "node apps/cli/capkit.mjs",
-    "test:browser": "node apps/cli/browser.test.mjs"
+    "test:browser": "node apps/cli/browser.test.mjs",
+    "assets:generate": "node packages/assets/generate.mjs"
   },
   "dependencies": {
     "lucide-react": "0.577.0",

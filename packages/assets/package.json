@@ -1,0 +1,10 @@
+{
+  "name": "@capkit/assets",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./wallpapers/*": "./wallpapers/*",
+    "./wallpaper-thumbnails/*": "./wallpaper-thumbnails/*"
+  }
+}
