@@ -7,7 +7,17 @@
 
 **CapKit is a local-first screenshot tool, screen recorder, and video editor for Chromium.** Capture a full page, annotate a screenshot, or cut a long walkthrough down to the steps worth sharing. Your files stay on your device.
 
-[Install](#install-the-extension) · [Screenshots](#take-a-screenshot) · [Recording](#record-a-walkthrough) · [Video editor](#edit-a-local-video) · [CLI](#automate-with-the-cli) · [Development](#development)
+[Demo](#demo) · [Install](#install-the-extension) · [Screenshots](#take-a-screenshot) · [Recording](#record-a-walkthrough) · [Video editor](#edit-a-local-video) · [CLI](#automate-with-the-cli) · [Development](#development)
+
+## Demo
+
+<!-- editor-demo -->
+
+**Watch a 12-second clip become 8 seconds.** CapKit’s CLI removed the orange section. At four seconds, the source clock jumps straight to eight. Click the image to open the MP4.
+
+[![A source clock above a timeline with the middle four seconds marked for removal](assets/cut.png)](assets/cut.mp4)
+
+[Original clip (12s)](assets/source-clip.webm) · [Edited clip (8s)](assets/cut.mp4)
 
 ## Install the extension
 
@@ -124,6 +134,12 @@ Use `record status` to see elapsed time and markers. Pause ends a segment and re
 
 ### Offline cuts and export
 
+Recreate the [demo](#demo) with the included source clip.
+
+```sh
+pnpm capkit edit cut assets/source-clip.webm --remove 4-8 --output demo-cut.mp4
+```
+
 ```sh
 pnpm capkit edit trim input.webm --from 00:05 --to 01:30 --output trimmed.mp4
 pnpm capkit edit cut input.mp4 --remove 3-8,12-15 --output cut.webm
@@ -149,6 +165,10 @@ The CLI uses decimal KB, MB and GB. Choose one of `--crf`, `--video-kbps` or `--
 ## Development
 
 Run `pnpm extension:dev` for extension development or `pnpm extension:zip` to package the build. Reload the extension after rebuilding. Run `npm test` and `npm run build` from the root.
+
+### Record the editor demo
+
+With the CLI prerequisites and Playwright Chromium installed, run `npm run demo:readme`. The command builds the standalone editor, loads the sample clip in an isolated browser, splits at 4s and 8s, deletes the middle clip and plays across the cut. It saves a screenshot and an MP4 in `assets/` and adds the editor preview to this README. No camera or desktop access is needed.
 
 ### Design Studio
 

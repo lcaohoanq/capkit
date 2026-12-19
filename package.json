@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite apps/playground",
+    "demo:readme": "npm run standalone && node apps/cli/readme-demo.mjs",
     "build": "tsc --noEmit && vite build apps/playground && vite build apps/editor && npm run extension",
     "test": "node smoke.mjs && node apps/extension/capture.test.mjs && node apps/extension/recording.test.mjs && node packages/editor/timeline.test.mjs && node apps/cli/cli.test.mjs && node packages/editor/quality.test.mjs",
     "standalone": "npm run build && node preview.mjs",
