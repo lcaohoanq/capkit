@@ -81,6 +81,7 @@ test("full-page worker sends two stitched tiles to the editor", async () => {
     close() {},
   });
   globalThis.OffscreenCanvas = class {
+    constructor(width, height) { this.width = width; this.height = height; }
     getContext() {
       return {
         drawImage: (_, x, src, w, h, dx, dest) => rows.push([src, h, dest]),
