@@ -1,6 +1,5 @@
 /// <reference types="vite/client" />
 
-// Explicit imports keep the rest of the source gallery out of the extension.
 import aurora from "./wallpapers/aurora.svg?url&no-inline";
 import iridescent from "./wallpapers/iridescent-9.jpg?url&no-inline";
 import sequoia from "./wallpapers/sequoia-blue-orange.jpg?url&no-inline";

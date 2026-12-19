@@ -182,7 +182,7 @@ The theme button swaps the light and dark treatments of the studio and preview. 
 
 ### Shared wallpapers
 
-Add JPG, JPEG, PNG, WebP or SVG originals to `packages/assets/wallpapers/` with lowercase extensions and unique filenames before the extension. Run `pnpm assets:generate` with ImageMagick 7 installed to create missing 96 × 72 WebP previews in `packages/assets/wallpaper-thumbnails/`. Existing previews are preserved. To refresh one, remove its preview and run the command again. To change the five bundled wallpapers, replace an original and its matching thumbnail in [the gallery list](packages/assets/index.ts), then rebuild the extension. Other images stay in the repository and do not ship in the extension ZIP.
+Keep five originals in `packages/assets/wallpapers/` and five matching WebP previews in `packages/assets/wallpaper-thumbnails/`. To swap a wallpaper, replace its original, remove its old preview and run `npm run assets:generate` with ImageMagick 7 installed. This creates missing 96 × 72 previews. Update [the gallery list](packages/assets/index.ts) and rebuild the extension.
 
 ### Browser checks
 
