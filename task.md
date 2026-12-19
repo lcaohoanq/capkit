@@ -11,6 +11,8 @@ Follow the [product plan](plan.md). Check an item when its behavior has been ver
 
 ## v0.1 — Screenshot extension
 
+The initial MV3 build uses Vite. See the README for live Chromium checks. Browser-dependent tasks remain open pending verification.
+
 - [ ] Initialize pnpm, Turborepo, TypeScript, WXT, React and Tailwind. Document how to load the unpacked extension.
 - [ ] Add lint, type checks, Vitest and a Playwright extension smoke test to CI.
 - [ ] Build a local fixture with sticky headers, lazy images, nested scrolling and a fine grid for spotting seams.

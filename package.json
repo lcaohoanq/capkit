@@ -4,9 +4,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite apps/playground",
-    "build": "tsc --noEmit && vite build apps/playground",
-    "test": "node smoke.mjs",
-    "standalone": "npm run build && node preview.mjs"
+    "build": "tsc --noEmit && vite build apps/playground && npm run extension",
+    "test": "node smoke.mjs && node apps/extension/capture.test.mjs",
+    "standalone": "npm run build && node preview.mjs",
+    "extension": "vite build apps/extension"
   },
   "dependencies": {
     "lucide-react": "0.577.0",

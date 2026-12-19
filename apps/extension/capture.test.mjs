@@ -1,0 +1,111 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { crop, strip } from "./public/geometry.js";
+test("reverse drag clamps to the bitmap at 2x", () => {
+  assert.deepEqual(crop({ x: 1.1, y: 0.75 }, { x: 0.25, y: -1 }, 1600, 1200), {
+    x: 400,
+    y: 0,
+    w: 1200,
+    h: 900,
+  });
+});
+test("tiles cover every output row exactly once including the final overlap", () => {
+  for (const scale of [1, 1.25, 1.5, 2])
+    for (const total of [801, 1201, 1600, 3217]) {
+      let row = 0;
+      for (let covered = 0; covered < total; covered += 800) {
+        const top = Math.min(covered, total - 800);
+        const tile = strip(top, covered, total, 800, 800 * scale);
+        assert.equal(tile.start, row);
+        assert.equal(Math.round(top * scale) + tile.source, row);
+        row += tile.height;
+      }
+      assert.equal(row, Math.round(total * scale));
+    }
+});
+test("reject a page that refuses to scroll", () =>
+  assert.throws(() => strip(0, 800, 1600, 800, 800)));
+test("worker restores scroll state even on screenshot failure", async () => {
+  const calls = [];
+  let command;
+  const tab = { id: 1, url: "https://example.org/", windowId: 1 };
+  globalThis.chrome = {
+    runtime: { onMessage: { addListener() {} }, getURL: (path) => path },
+    commands: { onCommand: { addListener: (fn) => (command = fn) } },
+    tabs: {
+      query: async () => [tab],
+      captureVisibleTab: async () => {
+        throw Error("blocked");
+      },
+      create: async ({ url }) => calls.push(url),
+    },
+    scripting: {
+      executeScript: async ({ args }) => {
+        calls.push(args[0]);
+        return [{ result: { total: 900, viewport: 800, width: 1024, top: 0 } }];
+      },
+    },
+  };
+  await import("./public/worker.js");
+  await command("full");
+  assert.deepEqual(calls, ["start", "reset", "index.html?error=blocked"]);
+});
+test("full-page worker sends two stitched tiles to the editor", async () => {
+  let command, editor, stored;
+  const rows = [];
+  const tab = { id: 2, windowId: 3, url: "https://example.org/" };
+  globalThis.chrome = {
+    runtime: { onMessage: { addListener() {} }, getURL: (path) => path },
+    commands: { onCommand: { addListener: (fn) => (command = fn) } },
+    tabs: {
+      query: async () => [tab],
+      captureVisibleTab: async () => "data:image/png;base64,AA==",
+      create: async ({ url }) => (editor = url),
+    },
+    scripting: {
+      executeScript: async ({ args }) => [
+        {
+          result: {
+            total: 900,
+            viewport: 800,
+            width: 1024,
+            top: args[0] === "next" ? 100 : 0,
+          },
+        },
+      ],
+    },
+  };
+  globalThis.createImageBitmap = async () => ({
+    width: 1024,
+    height: 800,
+    close() {},
+  });
+  globalThis.OffscreenCanvas = class {
+    getContext() {
+      return {
+        drawImage: (_, x, src, w, h, dx, dest) => rows.push([src, h, dest]),
+      };
+    }
+    convertToBlob() {
+      return new Blob(["sample"]);
+    }
+  };
+  globalThis.caches = {
+    open: async () => ({
+      keys: async () => [],
+      put: async (key, response) => {
+        stored = key;
+        assert.equal(await response.text(), "sample");
+      },
+    }),
+  };
+  await import("./public/worker.js?success");
+  await command("full");
+  assert.deepEqual(rows, [
+    [0, 800, 0],
+    [700, 100, 800],
+  ]);
+  const params = new URLSearchParams(editor.split("?")[1]);
+  assert.equal(params.get("mode"), "full");
+  assert.equal(stored, "https://capkit.invalid/capture/" + params.get("key"));
+});

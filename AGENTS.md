@@ -1,0 +1,7 @@
+# CapKit
+
+Read plan.md for product scope and task.md for verification status. Keep changes focused on the requested milestone. Preserve local-first operation and request browser access only for a user-initiated capture.
+
+For UI work use .agents/skills/capkit-design/SKILL.md. Keep apps/playground usable without extension APIs. The real Chromium extension lives in apps/extension. Share tokens and primitives through packages/ui.
+
+Run npm test and npm run build from the root. For capture changes also exercise the unpacked extension using the README checklist when Chromium is available. Report untested browser behavior separately from build results. Edit source files, never generated dist bundles.

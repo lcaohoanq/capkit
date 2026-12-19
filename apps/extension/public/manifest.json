@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "CapKit",
+  "version": "0.1.0",
+  "description": "Capture a viewport, region or full page. Annotate and save locally.",
+  "permissions": ["activeTab", "scripting"],
+  "action": {
+    "default_popup": "index.html",
+    "default_title": "Capture with CapKit"
+  },
+  "background": { "service_worker": "worker.js", "type": "module" },
+  "commands": {
+    "visible": {
+      "suggested_key": { "default": "Alt+Shift+V" },
+      "description": "Capture visible area"
+    },
+    "full": {
+      "suggested_key": { "default": "Alt+Shift+F" },
+      "description": "Capture full page"
+    },
+    "region": {
+      "suggested_key": { "default": "Alt+Shift+S" },
+      "description": "Select a region"
+    }
+  }
+}
