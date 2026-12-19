@@ -3,3 +3,6 @@ dist/
 *.tsbuildinfo
 CapKit.html
 /CapKit-*.zip
+.wxt/
+.output/
+CapKit-Editor.html

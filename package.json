@@ -4,10 +4,15 @@
   "type": "module",
   "scripts": {
     "dev": "vite apps/playground",
-    "build": "tsc --noEmit && vite build apps/playground && npm run extension",
-    "test": "node smoke.mjs && node apps/extension/capture.test.mjs",
+    "build": "tsc --noEmit && vite build apps/playground && vite build apps/editor && npm run extension",
+    "test": "node smoke.mjs && node apps/extension/capture.test.mjs && node apps/extension/recording.test.mjs && node packages/editor/timeline.test.mjs && node apps/cli/cli.test.mjs && node packages/editor/quality.test.mjs",
     "standalone": "npm run build && node preview.mjs",
-    "extension": "vite build apps/extension"
+    "extension": "wxt build apps/extension --mv3",
+    "extension:dev": "wxt apps/extension --mv3",
+    "extension:zip": "wxt zip apps/extension --mv3",
+    "editor": "vite apps/editor",
+    "capkit": "node apps/cli/capkit.mjs",
+    "test:browser": "node apps/cli/browser.test.mjs"
   },
   "dependencies": {
     "lucide-react": "0.577.0",
@@ -17,8 +22,10 @@
   "devDependencies": {
     "@types/react": "19.2.17",
     "@types/react-dom": "19.2.3",
+    "@wxt-dev/module-react": "^1.2.2",
     "tailwindcss": "3.4.19",
     "typescript": "5.9.3",
-    "vite": "5.4.21"
+    "vite": "^8.0.0",
+    "wxt": "^0.21.5"
   }
 }

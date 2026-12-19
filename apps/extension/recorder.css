@@ -1,0 +1,85 @@
+.recorder {
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--ink);
+  padding: 24px max(20px, calc((100% - 1140px) / 2));
+}
+.recorder .layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 315px;
+  gap: 18px;
+  margin-top: 26px;
+}
+.recorder .deck,
+.draft {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 18px;
+}
+.deck h5:first-child {
+  margin-top: 0;
+}
+.recorder video,
+.standby {
+  width: 100%;
+  aspect-ratio: 16/9;
+  background: #101216;
+  border-radius: 10px;
+  object-fit: contain;
+}
+.standby {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: white;
+  padding: 18px;
+  background:
+    radial-gradient(ellipse at 50% 110%, #1f4842, transparent 72%), #101216;
+}
+.standby svg:not(.scene) {
+  width: 42px;
+  height: 42px;
+  color: var(--accent);
+}
+.recorder .standby p {
+  color: #c6cbcf;
+  max-width: 350px;
+  margin: 0;
+}
+.recorder p {
+  color: var(--muted);
+}
+.transport,
+.draft {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.recorder .draft {
+  width: 100%;
+  justify-content: flex-start;
+}
+.draft span {
+  margin-left: auto;
+}
+.recorder.floating {
+  padding: 8px;
+}
+.floating .transport {
+  margin: 0;
+}
+@media (max-width: 830px) {
+  .recorder .layout {
+    grid-template-columns: 1fr;
+  }
+  .recorder .deck {
+    padding: 12px;
+  }
+}

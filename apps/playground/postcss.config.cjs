@@ -1,7 +1,7 @@
 module.exports = {
   plugins: [
     require("tailwindcss")({
-      content: ["./apps/**/*.tsx", "./packages/**/*.tsx"],
+      content: ["./apps/{editor,extension,playground}/**/*.tsx", "./packages/**/*.tsx"],
       corePlugins: { preflight: false },
     }),
   ],

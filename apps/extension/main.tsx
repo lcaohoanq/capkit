@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  Scissors,
+  Video,
   Scan,
   ScanLine,
   BoxSelect,
@@ -17,9 +19,31 @@ import { Brand, IconButton } from "../../packages/ui";
 import "../../packages/ui/tokens.css";
 import "../playground/style.css";
 import "./extension.css";
-import { crop } from "./public/geometry.js";
+import { crop } from "./geometry.js";
+type Listener = (
+  message: { action?: string; key?: string },
+  sender: unknown,
+  reply: (handled: boolean) => void,
+) => void;
 declare const chrome: {
-  runtime: { sendMessage: (mode: string) => Promise<boolean> };
+  tabs: {
+    create: (options: { url: string }) => Promise<unknown>;
+    update: (id: number, options: { active: true }) => Promise<unknown>;
+  };
+  windows: {
+    update: (id: number, options: { focused: true }) => Promise<unknown>;
+  };
+  runtime: {
+    getURL: (path: string) => string;
+    getContexts: (filter: {
+      documentUrls: string[];
+    }) => Promise<{ windowId: number; tabId: number }[]>;
+    onMessage: {
+      addListener(fn: Listener): void;
+      removeListener(fn: Listener): void;
+    };
+    sendMessage: (mode: string) => Promise<boolean>;
+  };
 };
 const params = new URLSearchParams(location.search);
 const options = [
@@ -27,7 +51,59 @@ const options = [
   ["full", "Full page", "The entire scrollable page", "F"],
   ["region", "Select region", "Crop a frozen screenshot", "S"],
 ];
+async function openRecorder() {
+  const url = chrome.runtime.getURL("recorder.html");
+  const [existing] = await chrome.runtime.getContexts({ documentUrls: [url] });
+  if (existing) {
+    await chrome.tabs.update(existing.tabId, { active: true });
+    await chrome.windows.update(existing.windowId, { focused: true });
+  } else await chrome.tabs.create({ url });
+  window.close();
+}
 function Popup() {
+  const [record, setRecord] = useState(false);
+  return (
+    <>
+      <div className="tabs">
+        <button aria-pressed={!record} onClick={() => setRecord(false)}>
+          <Camera />
+          Screenshot
+        </button>
+        <button aria-pressed={record} onClick={() => setRecord(true)}>
+          <Video />
+          Record
+        </button>
+      </div>
+      {record ? (
+        <>
+          <h5>Video recording</h5>
+          <p>
+            Record a tab, window, screen or camera. Your recordings stay on this
+            device.
+          </p>
+          <button className="primary" onClick={openRecorder}>
+            <Video />
+            Open recorder
+            <ArrowRight />
+          </button>
+          <small>Keep the recorder tab open while recording.</small>
+          <button
+            className="w-full"
+            onClick={() =>
+              chrome.tabs.create({ url: chrome.runtime.getURL("editor.html") })
+            }
+          >
+            <Scissors />
+            Edit a local video
+          </button>
+        </>
+      ) : (
+        <Screenshot />
+      )}
+    </>
+  );
+}
+function Screenshot() {
   const [choice, set] = useState(0),
     [message, say] = useState("");
   async function start() {
@@ -79,14 +155,26 @@ function Editor() {
   const [selecting, select] = useState(params.get("mode") === "region"),
     [message, say] = useState("Loading screenshot…"),
     [ready, setReady] = useState(false);
-  const [marks, mark] = useState<(Point & { arrow: boolean })[]>([]),
-    [arrow, tool] = useState(false);
-  const [bounds, setBounds] = useState<{
-    x: number;
-    y: number;
-    w: number;
-    h: number;
-  } | null>(null);
+  type Edit =
+    | { kind: "crop"; box: ReturnType<typeof crop> }
+    | { kind: "mark"; x: number; y: number; arrow: boolean };
+  const [edits, edit] = useState<Edit[]>([]);
+  const [arrow, tool] = useState(false);
+  const bounds = edits
+    .slice()
+    .reverse()
+    .find((item) => item.kind === "crop")?.box;
+  useEffect(() => {
+    const listener: Listener = (msg, _, reply) => {
+      if (msg.action === "crop" && msg.key === params.get("key")) {
+        select(true);
+        say("");
+        reply(true);
+      }
+    };
+    chrome.runtime.onMessage.addListener(listener);
+    return () => chrome.runtime.onMessage.removeListener(listener);
+  }, []);
   const [drag, update] = useState<Point | null>(null);
   useEffect(() => {
     async function load() {
@@ -124,16 +212,18 @@ function Editor() {
     ctx.font = "bold " + r + "px sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    marks.forEach((m, i) => {
-      const x = m.x * box.w,
-        y = m.y * box.h;
-      ctx.fillStyle = "#25edaa";
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#102922";
-      ctx.fillText(m.arrow ? "↗" : String(i + 1), x, y);
-    });
+    edits
+      .filter((item) => item.kind === "mark")
+      .forEach((m, i) => {
+        const x = m.x - box.x,
+          y = m.y - box.y;
+        ctx.fillStyle = "#25edaa";
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#102922";
+        ctx.fillText(m.arrow ? "↗" : String(i + 1), x, y);
+      });
     if (drag && anchor.current) {
       const { x, y, w, h } = crop(anchor.current, drag, box.w, box.h);
       ctx.beginPath();
@@ -145,7 +235,7 @@ function Editor() {
       ctx.lineWidth = 3;
       ctx.strokeRect(x, y, w, h);
     }
-  }, [ready, bounds, marks, drag]);
+  }, [ready, bounds, edits, drag]);
   function point(e: React.PointerEvent) {
     const rect = e.currentTarget.getBoundingClientRect();
     return {
@@ -180,6 +270,16 @@ function Editor() {
         {ready && (
           <>
             <button
+              aria-pressed={selecting}
+              onClick={() => {
+                select(!selecting);
+                say("");
+              }}
+            >
+              <BoxSelect />
+              Crop
+            </button>
+            <button
               aria-pressed={!arrow && !selecting}
               onClick={() => {
                 select(false);
@@ -200,10 +300,8 @@ function Editor() {
             <IconButton
               label="Undo"
               icon={Undo2}
-              disabled={!marks.length && !bounds}
-              onClick={() =>
-                marks.length ? mark(marks.slice(0, -1)) : setBounds(null)
-              }
+              disabled={!edits.length}
+              onClick={() => edit(edits.slice(0, -1))}
             />
             <button disabled={selecting} onClick={() => save(true)}>
               <Copy />
@@ -222,7 +320,7 @@ function Editor() {
       </div>
       <p role="status">
         {selecting && ready
-          ? "Drag to crop · Esc keeps the full image"
+          ? "Drag to crop · Esc cancels"
           : message || box.w + " × " + box.h + " px · Click to annotate"}
       </p>
       <canvas
@@ -232,7 +330,16 @@ function Editor() {
           if (!e.isPrimary || e.button !== 0) return;
           say("");
           if (!selecting) {
-            mark([...marks, { ...point(e), arrow }]);
+            const p = point(e);
+            edit([
+              ...edits,
+              {
+                kind: "mark",
+                x: box.x + p.x * box.w,
+                y: box.y + p.y * box.h,
+                arrow,
+              },
+            ]);
             return;
           }
           e.currentTarget.setPointerCapture(e.pointerId);
@@ -251,7 +358,13 @@ function Editor() {
           anchor.current = null;
           update(null);
           if (next.w && next.h) {
-            setBounds(next);
+            edit([
+              ...edits,
+              {
+                kind: "crop",
+                box: { ...next, x: box.x + next.x, y: box.y + next.y },
+              },
+            ]);
             select(false);
           }
         }}

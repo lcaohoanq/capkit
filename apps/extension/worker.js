@@ -9,7 +9,10 @@ async function frame(tab) {
       windowId: tab.windowId,
       active: true,
     });
-    if (current?.id !== tab.id || current.url !== tab.url)
+    if (
+      current?.id !== tab.id ||
+      (current.url && tab.url && current.url !== tab.url)
+    )
       throw Error("Tab changed. Capture cancelled.");
   }
   await check();
@@ -143,17 +146,38 @@ async function full(tab) {
     await run("reset").catch(() => {});
   }
 }
-async function capture(mode) {
+async function capture(mode, target) {
   if (busy) return;
   busy = true;
   let url;
   try {
-    const [tab] = await chrome.tabs.query({
-      active: true,
-      lastFocusedWindow: true,
-    });
-    if (!/^https?:/.test(tab?.url || ""))
-      throw Error("Open a regular web page and try again.");
+    const tab =
+      target ??
+      (
+        await chrome.tabs.query({
+          active: true,
+          lastFocusedWindow: true,
+        })
+      )[0];
+    if (tab?.id == null)
+      throw Error("No active tab. Focus the page and retry.");
+    if (tab.url?.startsWith(chrome.runtime.getURL("popup.html?"))) {
+      const key = new URL(tab.url).searchParams.get("key");
+      if (mode === "region" && key) {
+        const handled = await chrome.runtime
+          .sendMessage({ action: "crop", key })
+          .catch(() => false);
+        if (handled) return;
+      }
+      throw Error(
+        "Switch back to the original website to start a new capture.",
+      );
+    }
+    // activeTab can allow capture even when query omits the URL.
+    if (tab.url && !/^(https?|file):/.test(tab.url))
+      throw Error(
+        "Browser pages are restricted. Switch to a website and try again.",
+      );
     const blob = mode === "full" ? await full(tab) : await frame(tab);
     const id = crypto.randomUUID();
     const cache = await caches.open("captures");
@@ -169,21 +193,34 @@ async function capture(mode) {
       prefix + key,
       new Response(blob, { headers: { "Content-Type": "image/png" } }),
     );
-    url = "index.html?" + new URLSearchParams({ mode, key });
+    url = "popup.html?" + new URLSearchParams({ mode, key });
   } catch (error) {
-    url = "index.html?" + new URLSearchParams({ error: error.message });
+    url = "popup.html?" + new URLSearchParams({ error: error.message });
   } finally {
     busy = false;
   }
   await chrome.tabs.create({ url: chrome.runtime.getURL(url) });
 }
-chrome.commands.onCommand.addListener(capture);
-chrome.runtime.onMessage.addListener((mode, sender, reply) => {
-  if (
-    sender.id === chrome.runtime.id &&
-    ["visible", "full", "region"].includes(mode)
-  ) {
-    reply(!busy);
-    if (!busy) setTimeout(() => capture(mode), 120);
-  }
-});
+export function registerCapture() {
+  chrome.commands.onCommand.addListener(capture);
+  chrome.runtime.onMessage.addListener((mode, sender, reply) => {
+    if (
+      sender.id === chrome.runtime.id &&
+      ["visible", "full", "region"].includes(mode)
+    ) {
+      if (busy) {
+        reply(false);
+        return;
+      }
+      // Pin the source before closing the popup or waiting for it to disappear.
+      chrome.tabs.query({ active: true, currentWindow: true }).then(
+        ([tab]) => {
+          reply(Boolean(tab));
+          if (tab) setTimeout(() => capture(mode, tab), 120);
+        },
+        () => reply(false),
+      );
+      return true;
+    }
+  });
+}

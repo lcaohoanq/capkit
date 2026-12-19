@@ -1,0 +1,43 @@
+.quality {
+  padding: 12px 0;
+  margin: 10px 0;
+  border-block: 1px solid var(--line);
+}
+.quality label,
+.cut .limit,
+.recorder .retention {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 6px 0;
+  flex-wrap: wrap;
+}
+.quality input,
+.quality select,
+.cut .limit input,
+.recorder .retention select {
+  color: var(--ink);
+  background: var(--soft);
+  border: 1px solid var(--line);
+  padding: 7px;
+  border-radius: 7px;
+  width: 118px;
+  margin: 0;
+}
+.quality summary {
+  cursor: pointer;
+  color: var(--green);
+  margin-top: 8px;
+}
+.quality small {
+  margin: 8px 0;
+}
+.cut .quality,
+.cut .limit {
+  max-width: 460px;
+}
+.cut .remove-source input {
+  width: auto;
+  margin-right: 8px;
+}

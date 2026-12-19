@@ -11,7 +11,7 @@ Follow the [product plan](plan.md). Check an item when its behavior has been ver
 
 ## v0.1 — Screenshot extension
 
-The initial MV3 build uses Vite. See the README for live Chromium checks. Browser-dependent tasks remain open pending verification.
+The MV3 build uses WXT and the React module. See the README for live Chromium checks. Browser-dependent tasks remain open pending verification.
 
 - [ ] Initialize pnpm, Turborepo, TypeScript, WXT, React and Tailwind. Document how to load the unpacked extension.
 - [ ] Add lint, type checks, Vitest and a Playwright extension smoke test to CI.
@@ -25,6 +25,8 @@ The initial MV3 build uses Vite. See the README for live Chromium checks. Browse
 
 ## v0.2 — Recording
 
+The preview includes a dedicated recorder tab, optional floating controls and local WebM storage. Automated tests cover timing, permission failures and simulated storage faults. Keep live checks open until verified in Chromium.
+
 - [ ] Define recording states, session IDs and cleanup rules. Verify that closing the popup leaves recording active.
 - [ ] Support tab, window and display selection. Test permission denial, picker cancellation and browser-initiated stop.
 - [ ] Add optional microphone, supported source audio and camera input. Explain unavailable sources.
@@ -35,7 +37,9 @@ The initial MV3 build uses Vite. See the README for live Chromium checks. Browse
 
 ## v0.3 — Shared editor and first usable release
 
-- [ ] Define a versioned project schema and test source-to-timeline mapping, adjacent cuts, invalid ranges and undo/redo.
+The shared editor has a browser-native export preview. Automated timeline tests verify the 15-minute edit decision and portable bundle data. Live playback, audio sync, file transfer and offline checks remain open.
+
+- [x] Define a versioned project schema and test source-to-timeline mapping, adjacent cuts, invalid ranges and undo/redo.
 - [ ] Open completed recordings in the extension editor and local files in the standalone web editor.
 - [ ] Build a single timeline with scrubbing, zoom, frame stepping, markers and trim handles.
 - [ ] Split at the playhead, delete a selection, close gaps and preview across joins.
@@ -47,10 +51,19 @@ The initial MV3 build uses Vite. See the README for live Chromium checks. Browse
 
 ## v0.4 — CLI and managed browser
 
-- [ ] Define JSON results, exit codes, output paths and session lifecycle for capture, record, edit and export.
+- [x] Define JSON results, exit codes, output paths and session lifecycle for capture, record, edit and export.
 - [ ] Launch an isolated Playwright session. Capture a page, region and element at desktop and mobile sizes.
 - [ ] Keep recording alive across CLI calls. Test marker, pause, resume, stop and abandoned-session cleanup.
-- [ ] Apply the shared edit commands from the CLI and compare the output with the editor fixture.
+- [x] Apply the shared edit commands from the CLI and compare the output with the editor fixture.
+
+## v0.4.1 — Video quality and storage
+
+- [x] Test preset budgets, aspect ratios, codec fallback and size estimates.
+- [x] Verify MP4 and WebM target-size exports and failure without publishing oversized files.
+- [x] Check constant-quality text output and compare file sizes on a moving test pattern.
+- [x] Test retention eligibility, quota warnings, duplicate comparison and saved-file verification.
+- [ ] Verify browser recording constraints, export retry, cancellation and opt-in deletion on disposable recordings in Chromium.
+- [ ] Benchmark optional NVENC on compatible hardware.
 
 ## v0.5 — Agent skill
 
