@@ -34,7 +34,7 @@ pnpm extension
 
 ## Take a screenshot
 
-Choose **Visible area**, **Select region**, or **Full page**. Add arrows or numbered steps, pick a frame and wallpaper, then copy or save the PNG. Save before closing the editor.
+Choose **Visible area**, **Select region**, or **Full page**. Add arrows or numbered steps, choose a frame and one of five bundled wallpapers or your own image, then copy or save the PNG. Save before closing the editor.
 
 <details>
 <summary>Keyboard shortcuts and full-page capture limits</summary>
@@ -182,7 +182,7 @@ The theme button swaps the light and dark treatments of the studio and preview. 
 
 ### Shared wallpapers
 
-Add JPG, JPEG, PNG, WebP or SVG originals to `packages/assets/wallpapers/` with lowercase extensions and unique filenames before the extension. Run `pnpm assets:generate` with ImageMagick 7 installed to create missing 96 × 72 WebP previews in `packages/assets/wallpaper-thumbnails/`. Existing previews are preserved. To refresh one, remove its preview and run the command again. Rebuild the extension to update the gallery.
+Add JPG, JPEG, PNG, WebP or SVG originals to `packages/assets/wallpapers/` with lowercase extensions and unique filenames before the extension. Run `pnpm assets:generate` with ImageMagick 7 installed to create missing 96 × 72 WebP previews in `packages/assets/wallpaper-thumbnails/`. Existing previews are preserved. To refresh one, remove its preview and run the command again. To change the five bundled wallpapers, replace an original and its matching thumbnail in [the gallery list](packages/assets/index.ts), then rebuild the extension. Other images stay in the repository and do not ship in the extension ZIP.
 
 ### Browser checks
 
