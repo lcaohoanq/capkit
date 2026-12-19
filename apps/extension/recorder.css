@@ -83,3 +83,31 @@
     padding: 12px;
   }
 }
+.record-preview {
+  position: relative;
+}
+.record-preview video {
+  display: block;
+}
+.countdown {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 12px;
+  background: #101216bd;
+  color: white;
+  border-radius: 10px;
+  text-align: center;
+}
+.countdown strong {
+  display: block;
+  color: var(--accent);
+  font-size: clamp(40px, 10vw, 100px);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.countdown button {
+  background: #30353d;
+}

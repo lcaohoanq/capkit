@@ -1,3 +1,4 @@
+import { countdown } from "./countdown";
 import { expired, lowSpace } from "./storage-policy";
 import { identical, removeRecording } from "../../packages/editor/files";
 import { QualityPicker, useQuality } from "../../packages/editor/QualityPicker";
@@ -37,7 +38,8 @@ import "../playground/style.css";
 import "./extension.css";
 import "./recorder.css";
 
-type Phase = "idle" | "requesting" | "recording" | "paused" | "saving";
+type Phase =
+  "idle" | "requesting" | "countdown" | "recording" | "paused" | "saving";
 const pipAPI = (
   window as Window & {
     documentPictureInPicture?: {
@@ -61,6 +63,8 @@ function Recorder() {
   const [camera, setCamera] = useState(false),
     [mic, setMic] = useState(false),
     [audio, setAudio] = useState(false);
+  const [seconds, setSeconds] = useState(3);
+  const pendingStart = useRef<AbortController | null>(null);
   const [phase, setPhase] = useState<Phase>("idle"),
     [status, say] = useState("");
   const [drafts, list] = useState<Draft[]>([]),
@@ -217,6 +221,22 @@ function Recorder() {
     writer.current?.postMessage({ id: s.id, session: s.snapshot(time) });
     tick(time);
   }
+  useEffect(() => {
+    if (phase !== "countdown") return;
+    const cancel = (event: KeyboardEvent) => {
+      if (event.key === "Escape") pendingStart.current?.abort();
+    };
+    window.addEventListener("keydown", cancel);
+    return () => window.removeEventListener("keydown", cancel);
+  }, [phase]);
+  useEffect(() => {
+    document.title =
+      phase === "countdown"
+        ? `Starting in ${seconds} · CapKit`
+        : active
+          ? `${phase === "paused" ? "Paused" : "Recording"} · CapKit`
+          : "CapKit Recorder";
+  }, [phase, seconds, active]);
   async function start() {
     if (!idle) return;
     setPhase("requesting");
@@ -248,6 +268,21 @@ function Recorder() {
     try {
       const media = await openMedia({ camera, mic, audio, quality });
       release.current = media.close;
+      const track = media.stream.getVideoTracks()[0];
+      if (live.current) live.current.srcObject = media.stream;
+      const controller = new AbortController();
+      pendingStart.current = controller;
+      const cancel = () => controller.abort();
+      track.addEventListener("ended", cancel);
+      setPhase("countdown");
+      const completed = await countdown(controller.signal, setSeconds);
+      track.removeEventListener("ended", cancel);
+      pendingStart.current = null;
+      if (!completed || track.readyState === "ended") {
+        if (live.current) live.current.srcObject = null;
+        finish("Countdown cancelled. No recording saved.");
+        return;
+      }
       const s = new Session(id);
       const worker = new Worker("/recording-writer.js");
       writer.current = worker;
@@ -304,8 +339,7 @@ function Recorder() {
       };
       r.onerror = () =>
         finish("Recording interrupted. Saved chunks may be recoverable below.");
-      media.stream.getVideoTracks()[0].onended = stop;
-      if (live.current) live.current.srcObject = media.stream;
+      track.onended = stop;
       r.start(2000);
       const time = performance.now();
       s.resume(time);
@@ -408,13 +442,22 @@ function Recorder() {
       )}
       <div className="layout">
         <div className="deck">
-          <video
+          <div
+            className="record-preview"
             hidden={idle || phase === "requesting"}
-            autoPlay
-            muted
-            playsInline
-            ref={live}
-          />
+          >
+            <video autoPlay muted playsInline ref={live} />
+            {phase === "countdown" && (
+              <div className="countdown">
+                <span role="status">
+                  Recording starts in <strong>{seconds}</strong>
+                </span>
+                <button autoFocus onClick={() => pendingStart.current?.abort()}>
+                  Cancel · Esc
+                </button>
+              </div>
+            )}
+          </div>
           {idle && selected && url && <video src={url} controls playsInline />}
           {idle && !selected && (
             <div className="standby">
@@ -534,6 +577,9 @@ function Recorder() {
                 change={setQuality}
                 hasAudio={mic || (!camera && audio)}
               />
+              <small>
+                Recording starts 3 seconds after permissions are granted.
+              </small>
               <button className="primary" onClick={start}>
                 {camera ? "Start camera recording" : "Choose source and record"}
               </button>
@@ -541,7 +587,11 @@ function Recorder() {
           ) : (
             <>
               <h5>{phase}</h5>
-              <p>{(bytes / 1048576).toFixed(1)} MB written</p>
+              {phase === "countdown" ? (
+                <p>Get ready. Switch to the content you want to record.</p>
+              ) : (
+                <p>{(bytes / 1048576).toFixed(1)} MB written</p>
+              )}
               {active && pipAPI && !pip && (
                 <button onClick={detach}>
                   <PictureInPicture2 />

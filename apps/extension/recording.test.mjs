@@ -142,3 +142,32 @@ test("recording without a checkpoint remains discoverable", async () => {
     { id: "x", bytes: 10, elapsed: 0, started: 123, notes: [] },
   ]);
 });
+
+test("countdown waits three seconds, handles late ticks and cancels cleanly", async (t) => {
+  const { countdown } = await import("./countdown.ts");
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  t.mock.method(performance, "now", () => Date.now());
+  globalThis.window = globalThis;
+  t.after(() => {
+    delete globalThis.window;
+  });
+  const values = [];
+  const pending = countdown(new AbortController().signal, (n) =>
+    values.push(n),
+  );
+  t.mock.timers.tick(1500);
+  t.mock.timers.tick(1499);
+  assert.deepEqual(values, [3, 2, 1]);
+  assert.equal(
+    await Promise.race([pending, Promise.resolve("waiting")]),
+    "waiting",
+  );
+  t.mock.timers.tick(1);
+  assert.equal(await pending, true);
+  const controller = new AbortController();
+  const cancelled = countdown(controller.signal, (n) => values.push(n));
+  controller.abort();
+  t.mock.timers.tick(3000);
+  assert.equal(await cancelled, false);
+  assert.deepEqual(values, [3, 2, 1, 3]);
+});

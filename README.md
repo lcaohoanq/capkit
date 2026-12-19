@@ -40,7 +40,7 @@ Serve the fixture with `python3 -m http.server 8123 --bind 127.0.0.1 --directory
 Use Chrome 116 or newer. Open **Record → Open recorder** in the popup. The recorder runs in its own tab. Keep that tab open until saving finishes. Opening the recorder again from the popup focuses the existing tab.
 
 1. Choose **Screen** for a tab, window or display, or **Camera** for camera-only capture. Microphone and source audio start off. To include shared audio, enable it in CapKit and the browser picker where available.
-2. Start recording and choose a source. Chrome controls which sources are available. Use **Float controls** on supported browsers. When recording the whole display, the controls may appear in the result.
+2. Choose a source and grant permissions. The preview counts down for three seconds before recording starts. Press Escape in the recorder tab or click Cancel to release the source without saving a file. Chrome controls which sources are available. Use **Float controls** on supported browsers. When recording the whole display, the controls may appear in the result.
 3. Pause and resume, download a PNG frame, or mark a timestamp, split point or ten-second exclusion. Undo removes the last note. Time spent paused does not count toward the timeline.
 4. Stop from CapKit or the browser sharing indicator. Preview and download the original WebM. **Save notes** downloads a JSON sidecar. Splits and exclusions do not remove footage from the WebM. Review the original before sharing it.
 
