@@ -2,6 +2,13 @@
 
 Follow the [product plan](plan.md). Check an item when its behavior has been verified. Record the test or sample artifact in the implementing pull request.
 
+## v0.0 — Design Studio
+
+- [x] Build a React playground with theme switching, original SVG artwork and reusable controls.
+- [x] Prototype popup, toolbar, editors, library and settings with sample media.
+- [x] Render all eight previews in both themes and build a standalone HTML file.
+- [ ] Review desktop and narrow layouts, keyboard navigation and timeline interactions in Chromium.
+
 ## v0.1 — Screenshot extension
 
 - [ ] Initialize pnpm, Turborepo, TypeScript, WXT, React and Tailwind. Document how to load the unpacked extension.

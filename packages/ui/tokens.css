@@ -1,0 +1,22 @@
+:root,
+.light {
+  --bg: #f4f5f7;
+  --panel: white;
+  --ink: #20242c;
+  --muted: #636b79;
+  --line: #dfe3e8;
+  --soft: #edf0f4;
+  --accent: #55e4ac;
+  --selected: #dcf7eb;
+  --green: #096847;
+}
+.dark {
+  --bg: #101216;
+  --panel: #1c1f25;
+  --ink: #f6f7fa;
+  --muted: #adb4c0;
+  --line: #343841;
+  --soft: #292d35;
+  --selected: #193b33;
+  --green: #65ebba;
+}

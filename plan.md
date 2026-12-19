@@ -46,6 +46,7 @@ Start automation in an isolated Playwright browser. Define commands and structur
 
 | Version | Outcome |
 | --- | --- |
+| v0.0 | Review the interactive Design Studio with simulated capture and editing |
 | v0.1 | Capture and export screenshots reliably |
 | v0.2 | Record long sessions and mark edits during capture |
 | v0.3 | Edit locally in either app and export a verified cut |

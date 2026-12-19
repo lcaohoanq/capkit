@@ -1,0 +1,23 @@
+{
+  "name": "capkit",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite apps/playground",
+    "build": "tsc --noEmit && vite build apps/playground",
+    "test": "node smoke.mjs",
+    "standalone": "npm run build && node preview.mjs"
+  },
+  "dependencies": {
+    "lucide-react": "0.577.0",
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.17",
+    "@types/react-dom": "19.2.3",
+    "tailwindcss": "3.4.19",
+    "typescript": "5.9.3",
+    "vite": "5.4.21"
+  }
+}
