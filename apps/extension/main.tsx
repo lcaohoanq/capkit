@@ -21,6 +21,7 @@ import { Brand, IconButton } from "../../packages/ui";
 import "../../packages/ui/tokens.css";
 import "../playground/style.css";
 import "./extension.css";
+import { wallpapers } from "./wallpapers";
 import { crop } from "./geometry.js";
 type Listener = (
   message: { action?: string; key?: string },
@@ -163,9 +164,21 @@ function Editor() {
   const [edits, edit] = useState<Edit[]>([]);
   const [arrow, tool] = useState(false);
   const [frame, setFrame] = useState(false);
-  const [background, setBackground] = useState('#e9edf2');
+  const [background, setBackground] = useState("#e9edf2");
   const [wallpaper, setWallpaper] = useState<string | null>(null);
-  const wallpaperImage = useRef<HTMLImageElement | null>(null);
+  const [loaded, setLoaded] = useState<{
+    url: string;
+    image: HTMLImageElement;
+  } | null>(null);
+  const wallpaperImage = loaded?.url === wallpaper ? loaded.image : null;
+  const [gallery, showGallery] = useState(false);
+  const pending = frame && !!wallpaper && !wallpaperImage;
+  function chooseWallpaper(url: string | null) {
+    setWallpaper(url);
+    setFrame(true);
+    setPadding((value) => value || 48);
+    say("");
+  }
   const [padding, setPadding] = useState(48);
   const [radius, setRadius] = useState(16);
   const bounds = edits
@@ -206,44 +219,75 @@ function Editor() {
     window.addEventListener("keydown", cancel);
     return () => window.removeEventListener("keydown", cancel);
   }, []);
+  const inset = frame ? padding : 0;
   const ref = image.current;
   const box = bounds ?? { x: 0, y: 0, w: ref?.width || 1, h: ref?.height || 1 };
   useEffect(() => {
-    if (!wallpaper) { wallpaperImage.current = null; return; }
+    if (!wallpaper) {
+      setLoaded(null);
+      return;
+    }
     const img = new Image();
-    img.onload = () => { wallpaperImage.current = img; setReady(v => v); };
-    img.src = chrome.runtime.getURL(wallpaper);
-    return () => { img.onload = null; };
+    img.onload = () => setLoaded({ url: wallpaper, image: img });
+    img.onerror = () => {
+      setWallpaper(null);
+      say("Unable to load this background. Choose another image.");
+    };
+    img.src = wallpaper;
+    return () => {
+      img.onload = null;
+      img.onerror = null;
+      if (wallpaper.startsWith("blob:")) URL.revokeObjectURL(wallpaper);
+    };
   }, [wallpaper]);
   useEffect(() => {
     const el = canvas.current,
       source = image.current;
     if (!el || !source) return;
     const ctx = el.getContext("2d")!;
-    const inset = frame ? padding : 0;
+
     el.width = box.w + inset * 2;
     el.height = box.h + inset * 2;
     ctx.clearRect(0, 0, el.width, el.height);
     ctx.fillStyle = background;
     ctx.fillRect(0, 0, el.width, el.height);
-    if (wallpaperImage.current) {
-      const img = wallpaperImage.current;
+    if (frame && wallpaperImage) {
+      const img = wallpaperImage;
       const scale = Math.max(el.width / img.width, el.height / img.height);
-      const w = img.width * scale, h = img.height * scale;
-      ctx.drawImage(img, (el.width-w)/2, (el.height-h)/2, w, h);
+      const w = img.width * scale,
+        h = img.height * scale;
+      ctx.drawImage(img, (el.width - w) / 2, (el.height - h) / 2, w, h);
     }
     if (frame) {
       ctx.save();
-      ctx.shadowColor = 'rgba(12,18,30,.28)';
-      ctx.shadowBlur = Math.max(8, padding * .3);
-      ctx.shadowOffsetY = Math.max(3, padding * .1);
+      ctx.shadowColor = "rgba(12,18,30,.28)";
+      ctx.shadowBlur = Math.max(8, padding * 0.3);
+      ctx.shadowOffsetY = Math.max(3, padding * 0.1);
       ctx.beginPath();
       ctx.roundRect(inset, inset, box.w, box.h, radius);
-      ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.restore();
-      ctx.save(); ctx.beginPath(); ctx.roundRect(inset, inset, box.w, box.h, radius); ctx.clip();
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.restore();
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(inset, inset, box.w, box.h, radius);
+      ctx.clip();
     }
-    ctx.drawImage(source, box.x, box.y, box.w, box.h, inset, inset, box.w, box.h);
-    if (frame) ctx.restore();
+    ctx.drawImage(
+      source,
+      box.x,
+      box.y,
+      box.w,
+      box.h,
+      inset,
+      inset,
+      box.w,
+      box.h,
+    );
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(inset, inset, box.w, box.h);
+    ctx.clip();
     const r = Math.max(14, box.w / 90);
     ctx.font = "bold " + r + "px sans-serif";
     ctx.textAlign = "center";
@@ -260,7 +304,10 @@ function Editor() {
         ctx.fillStyle = "#102922";
         ctx.fillText(m.arrow ? "↗" : String(i + 1), x, y);
       });
+    ctx.restore();
+    if (frame) ctx.restore();
     if (drag && anchor.current) {
+      ctx.translate(inset, inset);
       const { x, y, w, h } = crop(anchor.current, drag, box.w, box.h);
       ctx.beginPath();
       ctx.rect(0, 0, box.w, box.h);
@@ -271,12 +318,26 @@ function Editor() {
       ctx.lineWidth = 3;
       ctx.strokeRect(x, y, w, h);
     }
-  }, [ready, bounds, edits, drag, frame, background, wallpaper, padding, radius]);
+  }, [
+    ready,
+    bounds,
+    edits,
+    drag,
+    frame,
+    background,
+    wallpaperImage,
+    padding,
+    radius,
+  ]);
   function point(e: React.PointerEvent) {
     const rect = e.currentTarget.getBoundingClientRect();
     return {
-      x: (e.clientX - rect.left) / rect.width,
-      y: (e.clientY - rect.top) / rect.height,
+      x:
+        (((e.clientX - rect.left) / rect.width) * (box.w + 2 * inset) - inset) /
+        box.w,
+      y:
+        (((e.clientY - rect.top) / rect.height) * (box.h + 2 * inset) - inset) /
+        box.h,
     };
   }
   async function save(copy: boolean) {
@@ -333,24 +394,84 @@ function Editor() {
             >
               Arrow
             </button>
-            <button aria-pressed={frame} onClick={() => setFrame(!frame)}><Frame/>Frame</button>
-            <label className="capture-style">Color<input aria-label="Background color" type="color" value={background} onChange={e => {setWallpaper(null);setBackground(e.target.value)}}/></label>
-            <label className="capture-style upload-wallpaper"><ImagePlus/><span>Upload</span><input aria-label="Upload a background image" type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>{const file=e.target.files?.[0];if(file){setWallpaper(URL.createObjectURL(file));}e.target.value=''}}/></label>
-            <div className="wallpapers" role="group" aria-label="Bundled backgrounds">{['aurora','sunset','ocean','orchid','citrus','rose','glacier','ember'].map(name=><button key={name} aria-label={name+' wallpaper'} aria-pressed={wallpaper===`wallpapers/${name}.svg`} className="wallpaper-swatch" style={{backgroundImage:`url(${chrome.runtime.getURL(`wallpapers/${name}.svg`)})`}} onClick={()=>setWallpaper(`wallpapers/${name}.svg`)}/>)}</div>
-            {frame && <><label className="capture-style">Padding<input aria-label="Frame padding" type="range" min="0" max="120" value={padding} onChange={e=>setPadding(+e.target.value)}/></label><label className="capture-style">Corners<input aria-label="Frame corners" type="range" min="0" max="48" value={radius} onChange={e=>setRadius(+e.target.value)}/></label></>}
+            <button aria-pressed={frame} onClick={() => setFrame(!frame)}>
+              <Frame />
+              Frame
+            </button>
+            <label className="capture-style">
+              Color
+              <input
+                aria-label="Background color"
+                type="color"
+                value={background}
+                onChange={(e) => {
+                  chooseWallpaper(null);
+                  setBackground(e.target.value);
+                }}
+              />
+            </label>
+            <label className="capture-style upload-wallpaper">
+              <ImagePlus />
+              <span>Upload</span>
+              <input
+                aria-label="Upload a background image"
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    chooseWallpaper(URL.createObjectURL(file));
+                  }
+                  e.target.value = "";
+                }}
+              />
+            </label>
+            <button
+              aria-expanded={gallery}
+              aria-controls="backgrounds"
+              onClick={() => showGallery(!gallery)}
+            >
+              Wallpapers
+            </button>
+            {frame && (
+              <>
+                <label className="capture-style">
+                  Padding
+                  <input
+                    aria-label="Frame padding"
+                    type="range"
+                    min="0"
+                    max="120"
+                    value={padding}
+                    onChange={(e) => setPadding(+e.target.value)}
+                  />
+                </label>
+                <label className="capture-style">
+                  Corners
+                  <input
+                    aria-label="Frame corners"
+                    type="range"
+                    min="0"
+                    max="48"
+                    value={radius}
+                    onChange={(e) => setRadius(+e.target.value)}
+                  />
+                </label>
+              </>
+            )}
             <IconButton
               label="Undo"
               icon={Undo2}
               disabled={!edits.length}
               onClick={() => edit(edits.slice(0, -1))}
             />
-            <button disabled={selecting} onClick={() => save(true)}>
+            <button disabled={selecting || pending} onClick={() => save(true)}>
               <Copy />
               Copy
             </button>
             <button
               className="export"
-              disabled={selecting}
+              disabled={selecting || pending}
               onClick={() => save(false)}
             >
               <Download />
@@ -359,10 +480,52 @@ function Editor() {
           </>
         )}
       </div>
+      {ready && gallery && (
+        <div
+          className="wallpapers"
+          id="backgrounds"
+          role="group"
+          aria-label="Bundled backgrounds"
+        >
+          <button
+            className="wallpaper-swatch"
+            title="Solid color"
+            aria-label="Solid color"
+            aria-pressed={frame && !wallpaper}
+            style={{ backgroundColor: background }}
+            onClick={() => chooseWallpaper(null)}
+          >
+            {frame && !wallpaper && <Check />}
+          </button>
+          {wallpapers.map(({ title, url, thumbnail }) => {
+            const active = frame && wallpaper === url;
+            return (
+              <button
+                key={url}
+                title={title}
+                aria-label={title}
+                aria-pressed={active}
+                className="wallpaper-swatch"
+                onClick={() => chooseWallpaper(url)}
+              >
+                <img src={thumbnail} loading="lazy" alt="" />
+                {active && <Check />}
+              </button>
+            );
+          })}
+        </div>
+      )}
       <p role="status">
         {selecting && ready
           ? "Drag to crop · Esc cancels"
-          : message || box.w + " × " + box.h + " px · Click to annotate"}
+          : pending
+            ? "Loading wallpaper…"
+            : message ||
+              box.w +
+                2 * inset +
+                " × " +
+                (box.h + 2 * inset) +
+                " px · Click to annotate"}
       </p>
       <canvas
         hidden={!ready}
@@ -370,15 +533,15 @@ function Editor() {
         onPointerDown={(e) => {
           if (!e.isPrimary || e.button !== 0) return;
           say("");
+          const p = point(e);
+          if (p.x < 0 || p.x > 1 || p.y < 0 || p.y > 1) return;
           if (!selecting) {
-            const p = point(e);
-            const inset = frame ? padding : 0;
             edit([
               ...edits,
               {
                 kind: "mark",
-                x: box.x + (p.x * (box.w + inset * 2) - inset),
-                y: box.y + (p.y * (box.h + inset * 2) - inset),
+                x: box.x + p.x * box.w,
+                y: box.y + p.y * box.h,
                 arrow,
               },
             ]);
