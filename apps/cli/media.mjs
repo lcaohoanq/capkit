@@ -128,8 +128,8 @@ export function edits(clips, action, opts) {
 }
 export async function edit(input, action, opts) {
   const target = opts.output;
-  if (!target || !input || ![".mp4", ".webm"].includes(extname(target)))
-    usage("Specify input and --output FILE.mp4 or FILE.webm");
+  if (!target || !input || ![".mp4", ".mov", ".webm"].includes(extname(target)))
+    usage("Specify input and --output FILE.webm, FILE.mp4 or FILE.mov");
   return publish(target, async (part) => {
     let file = resolve(input),
       clips;
@@ -182,13 +182,12 @@ export async function edit(input, action, opts) {
         "[v]" +
         (info.audio ? "[a]" : ""),
     );
-    const mp4 = target.endsWith(".mp4");
     const compression = await encode({
       file,
       part,
       info,
       graph,
-      mp4,
+      h264: !target.endsWith(".webm"),
       seconds: lengthOf(ranges) / 1e6,
       opts,
       run,

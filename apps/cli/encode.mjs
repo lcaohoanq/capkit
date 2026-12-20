@@ -26,7 +26,7 @@ export async function encode({
   part,
   info,
   graph,
-  mp4,
+  h264,
   seconds,
   opts,
   run,
@@ -52,7 +52,7 @@ export async function encode({
     ).length > 1
   )
     invalid("Choose one of CRF, bitrate or target size");
-  const crf = number(opts.crf ?? (mp4 ? 23 : 31), 0, mp4 ? 51 : 63);
+  const crf = number(opts.crf ?? (h264 ? 23 : 31), 0, h264 ? 51 : 63);
   let rate = target
     ? budget(target, seconds, info.audio ? audio : 0)
     : opts["video-kbps"] !== undefined
@@ -63,8 +63,8 @@ export async function encode({
   const hw = opts.encoder === "nvenc";
   if (opts.encoder && opts.encoder !== "software" && !hw)
     invalid("Encoder must be software or nvenc");
-  if (hw && (!mp4 || target))
-    invalid("NVENC requires MP4 without a target size");
+  if (hw && (!h264 || target))
+    invalid("NVENC requires MP4 or MOV without a target size");
   const size = dimensions(info.width, info.height, height);
   const filters = [
     "scale=" + size.width + ":" + size.height + ":flags=lanczos",
@@ -87,13 +87,13 @@ export async function encode({
     "-map",
     "[out]",
     ...(info.audio
-      ? ["-map", "[a]", "-c:a", mp4 ? "aac" : "libopus", "-b:a", audio + "k"]
+      ? ["-map", "[a]", "-c:a", h264 ? "aac" : "libopus", "-b:a", audio + "k"]
       : []),
     "-c:v",
-    hw ? "h264_nvenc" : mp4 ? "libx264" : "libvpx-vp9",
+    hw ? "h264_nvenc" : h264 ? "libx264" : "libvpx-vp9",
     "-pix_fmt",
     "yuv420p",
-    ...(!mp4 ? ["-deadline", "good", "-cpu-used", "4"] : []),
+    ...(!h264 ? ["-deadline", "good", "-cpu-used", "4"] : []),
   ];
   for (let attempt = 0; attempt < 3; attempt++) {
     const args = [
@@ -102,7 +102,7 @@ export async function encode({
         ? ["-b:v", rate + "k"]
         : hw
           ? ["-cq", String(crf), "-b:v", "0"]
-          : ["-crf", String(crf), ...(!mp4 ? ["-b:v", "0"] : [])]),
+          : ["-crf", String(crf), ...(!h264 ? ["-b:v", "0"] : [])]),
     ];
     const passlog = join(dirname(part), "pass");
     if (target)
@@ -119,7 +119,7 @@ export async function encode({
     await run("ffmpeg", [
       ...args,
       ...(target ? ["-pass", "2", "-passlogfile", passlog] : []),
-      ...(mp4 ? ["-movflags", "+faststart"] : []),
+      ...(h264 ? ["-movflags", "+faststart"] : []),
       part,
     ]);
     const bytes = (await stat(part)).size;
