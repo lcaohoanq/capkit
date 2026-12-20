@@ -46,7 +46,7 @@ import {
   type Range,
 } from "./timeline";
 import { library, loadMedia, store } from "./storage";
-import { render, formats } from "./export";
+import { render, formats, usesPcm } from "./export";
 import "../ui/tokens.css";
 import "../../apps/playground/style.css";
 import "./style.css";
@@ -318,6 +318,7 @@ function Workspace({
   const [remove, setRemove] = useState(false);
   const [format, choose] = useState(formats[0]),
     [progress, report] = useState<number | null>(null);
+  const outputQuality = usesPcm(format) ? { ...quality, audio: 1536 } : quality;
   const video = useRef<HTMLVideoElement>(null),
     cancel = useRef<AbortController | null>(null);
   const clips = h.ranges,
@@ -397,8 +398,9 @@ function Workspace({
       if (limit && (!Number.isSafeInteger(target) || target <= 0))
         throw Error("Enter a positive MB limit.");
       const q = { ...quality };
-      if (target) q.video = Math.min(q.video, budget(target, seconds, q.audio));
-      const name = "CapKit-edit." + format.split("/")[1];
+      if (target)
+        q.video = Math.min(q.video, budget(target, seconds, outputQuality.audio));
+      const name = "CapKit-edit." + format.extension;
       const shouldRemove = remove && doc.recordingId && ranges === clips;
       const handle =
         shouldRemove && picker
@@ -632,7 +634,12 @@ function Workspace({
             Restore original
           </button>
         </div>
-        <QualityPicker q={quality} change={setQuality} seconds={total / 1e6} />
+        <QualityPicker
+          q={quality}
+          pcm={usesPcm(format)}
+          change={setQuality}
+          seconds={total / 1e6}
+        />
         <label className="limit">
           Maximum MB (optional)
           <input
@@ -646,8 +653,8 @@ function Workspace({
         </label>
         <small>
           Original {(source.size / 1e6).toFixed(1)} MB · Estimated selection{" "}
-          {estimate(quality, (b - a) / 1e6).toFixed(1)} MB before size limits.{" "}
-          {limit && (Number(limit) * 8000) / (total / 1e6) - quality.audio < 500
+          {estimate(outputQuality, (b - a) / 1e6).toFixed(1)} MB before size limits.{" "}
+          {limit && (Number(limit) * 8000) / (total / 1e6) - outputQuality.audio < 500
             ? "Low bitrate may blur text."
             : ""}
         </small>
@@ -672,12 +679,12 @@ function Workspace({
           <div className="spacer" />
           <select
             aria-label="Format"
-            value={format}
-            onChange={(e) => choose(e.target.value)}
+            value={format?.extension}
+            onChange={(e) => choose(formats[e.target.selectedIndex])}
           >
             {formats.map((m) => (
-              <option key={m} value={m}>
-                {m.slice(6).toUpperCase()}
+              <option key={m.extension} value={m.extension}>
+                {m.label}
               </option>
             ))}
           </select>

@@ -89,7 +89,7 @@ Open **Record → Edit a local video**, or select **Edit video** beside a record
 - Recorder splits and exclusions are applied on open. If every frame was excluded the editor shows a warning and restores the source. **Restore original** reverses all cuts.
 - **Save draft** stores the timeline and a source copy in this browser. Save before switching projects. Delete a draft to remove its local copy. The recorder original is managed separately.
 - **Portable project** downloads a .capkit file containing the complete source, including excluded footage. Use this to move between apps. Share the rendered export instead when footage needs to be omitted.
-- Export uses browser playback and MediaRecorder at up to 30 fps. Keep the editor visible until the download starts. WebM and MP4 availability depends on the browser. Output is buffered until completion, so long exports can consume substantial memory. Cuts and audio boundaries are approximate. Check the rendered file before sharing, especially near sensitive material.
+- Export uses browser playback and MediaRecorder at up to 30 fps. Keep the editor visible until the download starts. **WebM** is the default. Choose **MP4** or **MOV** in the format menu when supported by your browser. MOV uses H.264 with AAC or, when AAC recording is unavailable, uncompressed stereo PCM. PCM adds about 11.5 MB per minute. Output is buffered until completion, so long exports can consume substantial memory. Cuts and audio boundaries are approximate. Check the rendered file before sharing, especially near sensitive material.
 
 <details>
 <summary>Quality presets and file size limits</summary>
@@ -144,6 +144,7 @@ pnpm capkit edit cut assets/source-clip.webm --remove 4-8 --output demo-cut.mp4
 pnpm capkit edit trim input.webm --from 00:05 --to 01:30 --output trimmed.mp4
 pnpm capkit edit cut input.mp4 --remove 3-8,12-15 --output cut.webm
 pnpm capkit export demo.capkit --output final.mp4
+pnpm capkit export demo.capkit --output final.mov
 ```
 
 Times refer to the input timeline, including edits already stored in portable projects. Outputs use new paths and keep the original. FFmpeg re-encodes video and the first audio track if present. Boundaries are subject to source frame and sample timing.
@@ -160,7 +161,7 @@ pnpm capkit compress input.mp4 --preset balanced --output demo.webm
 pnpm capkit compress input.mp4 --resolution original --crf 21 --audio-kbps 96 --output sharp.mp4
 ```
 
-The CLI uses decimal KB, MB and GB. Choose one of `--crf`, `--video-kbps` or `--target-size`. A target size overrides the preset video bitrate. Two-pass software encoding reserves space for audio and container data, retries oversized results and publishes only files within the cap. For optional NVIDIA encoding use `--encoder nvenc` with MP4 and no size target. It requires a compatible FFmpeg build, device and driver.
+The CLI uses decimal KB, MB and GB. Choose one of `--crf`, `--video-kbps` or `--target-size`. A target size overrides the preset video bitrate. Two-pass software encoding reserves space for audio and container data, retries oversized results and publishes only files within the cap. For optional NVIDIA encoding use `--encoder nvenc` with MP4 or MOV and no size target. It requires a compatible FFmpeg build, device and driver.
 
 ## Development
 

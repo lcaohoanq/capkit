@@ -59,7 +59,7 @@ The shared editor has a browser-native export preview. Automated timeline tests 
 ## v0.4.1 — Video quality and storage
 
 - [x] Test preset budgets, aspect ratios, codec fallback and size estimates.
-- [x] Verify MP4 and WebM target-size exports and failure without publishing oversized files.
+- [x] Verify MOV, MP4 and WebM target-size exports and failure without publishing oversized files.
 - [x] Check constant-quality text output and compare file sizes on a moving test pattern.
 - [x] Test retention eligibility, quota warnings, duplicate comparison and saved-file verification.
 - [ ] Verify browser recording constraints, export retry, cancellation and opt-in deletion on disposable recordings in Chromium.
