@@ -188,7 +188,7 @@ test("target-size encoding verifies file bytes and preserves input on failure", 
     file = join(dir, "sample.webm");
   fixture(file, true);
   const before = await readFile(file);
-  for (const type of ["mp4", "webm"]) {
+  for (const type of ["mp4", "webm", "mov"]) {
     const result = await edit(file, "export", {
       "target-size": "120KB",
       preset: "small",
@@ -196,6 +196,10 @@ test("target-size encoding verifies file bytes and preserves input on failure", 
     });
     assert.ok(result.bytes <= 120000 && result.audio);
     assert.equal(result.width, 160);
+    if (type === "mov") {
+      const bytes = await readFile(join(dir, "limited.mov"));
+      assert.equal(bytes.toString("ascii", 4, 12), "ftypqt  ");
+    }
   }
   const path = join(dir, "impossible.mp4");
   await assert.rejects(
