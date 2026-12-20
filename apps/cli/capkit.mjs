@@ -14,6 +14,7 @@ edit trim VIDEO --from SS --to MM:SS --output FILE.mp4
 edit cut VIDEO --remove 3-8,12-15 --output FILE.webm
 export PROJECT.capkit --output FILE.mp4
 compress VIDEO --output FILE.mp4 [--target-size 25MB | --crf 23 | --video-kbps 2500]
+Edit, export and compress support .webm, .mp4 and .mov outputs.
 Video options: --preset tiny|small|balanced|high|ultra --resolution original|720p|HEIGHT
 --fps 24 --audio-kbps 96 --encoder software|nvenc
 Use --session NAME on every recording command (default: default).

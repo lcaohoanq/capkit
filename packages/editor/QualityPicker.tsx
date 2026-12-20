@@ -33,12 +33,14 @@ export function QualityPicker({
   change,
   seconds = 60,
   record = false,
+  pcm = false,
   hasAudio = true,
 }: {
   q: Quality;
   change: (q: Quality) => void;
   seconds?: number;
   record?: boolean;
+  pcm?: boolean;
   hasAudio?: boolean;
 }) {
   const name =
@@ -49,7 +51,7 @@ export function QualityPicker({
     ) ?? "Custom";
   const sizes = [0, 480, 720, 1080, 1440, 2160];
   const [custom, setCustom] = useState(!sizes.includes(q.height));
-  const rate = { ...q, audio: hasAudio ? q.audio : 0 };
+  const rate = { ...q, audio: pcm ? 1536 : hasAudio ? q.audio : 0 };
   return (
     <div className="quality">
       <label>
@@ -142,7 +144,8 @@ export function QualityPicker({
             }}
           />
         </label>
-        {hasAudio && (
+        {pcm && <small>PCM stereo · 1536 kbps</small>}
+        {hasAudio && !pcm && (
           <label>
             Audio (kbps)
             <select

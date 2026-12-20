@@ -1,8 +1,59 @@
 import { dimensions, encoding, type Quality } from "./quality";
 import { joined, lengthOf, type Range } from "./timeline";
-export const formats = ["video/webm", "video/mp4"].filter((m) =>
-  globalThis.MediaRecorder?.isTypeSupported(m),
-);
+import {
+  BlobSource,
+  BufferTarget,
+  Conversion,
+  Input,
+  MP4,
+  MovOutputFormat,
+  Output,
+} from "mediabunny";
+
+const supports = (mime: string) =>
+  globalThis.MediaRecorder?.isTypeSupported(mime);
+const aac = "video/mp4;codecs=avc1,mp4a.40.2";
+const opus = "video/mp4;codecs=avc1,opus";
+const avc = [aac, opus].find(supports);
+export const formats = [
+  { extension: "webm", label: "WebM", mime: "video/webm" },
+  { extension: "mp4", label: "MP4", mime: avc ?? "video/mp4" },
+  { extension: "mov", label: "MOV", mime: avc },
+].filter((f) => f.mime && supports(f.mime));
+
+export type Format = (typeof formats)[number];
+export const usesPcm = (format?: Format) =>
+  format?.extension === "mov" && format.mime === opus;
+
+// Keep H.264 intact. QuickTime needs PCM when the recorder cannot supply AAC.
+async function toMov(blob: Blob, pcm: boolean, signal: AbortSignal) {
+  const input = new Input({ source: new BlobSource(blob), formats: [MP4] });
+  const target = new BufferTarget();
+  try {
+    const conversion = await Conversion.init({
+      input,
+      output: new Output({ format: new MovOutputFormat(), target }),
+      audio: pcm
+        ? { codec: "pcm-s16", sampleRate: 48000, numberOfChannels: 2 }
+        : {},
+    });
+    if (!conversion.isValid || conversion.discardedTracks.length)
+      throw Error("Cannot preserve all tracks in MOV. Try WebM or MP4.");
+    signal.throwIfAborted();
+    const cancel = () => void conversion.cancel().catch(() => {});
+    signal.addEventListener("abort", cancel, { once: true });
+    try {
+      await conversion.execute();
+      signal.throwIfAborted();
+      return new Blob([target.buffer!], { type: "video/quicktime" });
+    } finally {
+      signal.removeEventListener("abort", cancel);
+    }
+  } finally {
+    input.dispose();
+  }
+}
+
 function waitFor(el: HTMLVideoElement, event: string, signal: AbortSignal) {
   return new Promise<void>((resolve, reject) => {
     const timer = setTimeout(
@@ -30,11 +81,13 @@ function waitFor(el: HTMLVideoElement, event: string, signal: AbortSignal) {
 export async function render(
   url: string,
   ranges: Range[],
-  mime: string,
+  format: Format,
   quality: Quality,
   signal: AbortSignal,
   progress: (value: number) => void,
 ) {
+  const mime = format.mime;
+  if (!mime) throw Error("Unsupported export format.");
   const v = document.createElement("video"),
     canvas = document.createElement("canvas");
   const audio = new AudioContext(),
@@ -121,7 +174,6 @@ export async function render(
     signal.throwIfAborted();
     if (failure || !chunks.length)
       throw Error("No video produced. Try another format.");
-    return new Blob(chunks, { type: mime });
   } finally {
     if (r && r.state !== "inactive") r.stop();
     stream?.getTracks().forEach((t) => t.stop());
@@ -130,4 +182,7 @@ export async function render(
     v.load();
     await audio.close();
   }
+  signal.throwIfAborted();
+  const blob = new Blob(chunks, { type: mime.split(";")[0] });
+  return format.extension === "mov" ? toMov(blob, usesPcm(format), signal) : blob;
 }
