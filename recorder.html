@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Recorder · CapKit</title>
+    <link rel="icon" href="icons/capkit.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="recorder.js"></script>
+  </head>
+  <body class="recorder">
+    <main>
+      <header class="row">
+        <img src="icons/capkit.svg" alt="" width="30" height="30" />
+        <strong>CapKit</strong>
+        <span class="grow">Recorder</span>
+        <button
+          id="theme"
+          aria-label="Switch theme"
+          title="Switch theme"
+        ></button>
+      </header>
+      <p id="status" role="status"></p>
+      <div class="columns">
+        <section>
+          <div class="stage">
+            <div id="intro">
+              <h1>Share a screen</h1>
+              <p>Choose a tab, window or entire display in Chrome’s picker.</p>
+            </div>
+            <video id="preview" playsinline hidden></video>
+            <div id="count" hidden>
+              Recording starts in
+              <b id="seconds">3</b>
+              <button id="cancel">Cancel</button>
+            </div>
+          </div>
+          <div id="transport" class="row panel" hidden>
+            <b id="timer"></b>
+            <button id="pause">Pause</button>
+            <button id="snapshot" title="Save frame as PNG">PNG</button>
+            <button data-note="Marker">Marker</button>
+            <button data-note="Split">Split</button>
+            <button data-note="Exclude">Exclude 10s</button>
+            <button id="undo">Undo</button>
+            <button id="stop" class="danger">Stop</button>
+          </div>
+          <div class="row" id="actions" hidden>
+            <button class="primary" id="edit">Edit video</button>
+            <button id="original">Original WebM</button>
+            <button id="sidecar">Save notes</button>
+            <button id="delete">Delete recording</button>
+          </div>
+        </section>
+        <section class="panel">
+          <div id="setup">
+            <nav class="row">
+              <button id="screen" aria-pressed="true">Screen</button>
+              <button id="camera" aria-pressed="false">Camera</button>
+            </nav>
+            <label>
+              <input id="mic" type="checkbox" />
+              Microphone
+            </label>
+            <label id="share">
+              <input id="audio" type="checkbox" />
+              Source audio
+            </label>
+            <small id="hint">
+              Enable audio in the browser picker when available.
+            </small>
+            <div id="quality"></div>
+            <p>Recording starts 3 seconds after permissions are granted.</p>
+            <button class="primary" id="start">Choose source and record</button>
+          </div>
+          <div id="session" hidden>
+            <h2 id="phase"></h2>
+            <p id="size"></p>
+            <button id="float">Float controls</button>
+            <small>
+              Splits and exclusions are edit notes. The original keeps all
+              footage.
+            </small>
+          </div>
+          <div id="notes"></div>
+        </section>
+      </div>
+      <fieldset class="panel" id="library">
+        <h2 id="recordings">On this device</h2>
+        <p id="space"></p>
+        <div class="row">
+          <label>
+            Delete completed recordings on recorder launch
+            <select id="days">
+              <option value="0">Never</option>
+              <option value="7">After 7 days</option>
+              <option value="30">After 30 days</option>
+              <option value="90">After 90 days</option>
+            </select>
+          </label>
+          <button id="duplicates">Find duplicates</button>
+          <button id="refresh">Refresh</button>
+        </div>
+        <div id="list"></div>
+      </fieldset>
+    </main>
+  </body>
+</html>

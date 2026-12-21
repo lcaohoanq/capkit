@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Capture · CapKit</title>
+    <link rel="icon" href="icons/capkit.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="popup.js"></script>
+  </head>
+  <body class="popup">
+    <main>
+      <header class="row">
+        <img src="icons/capkit.svg" alt="" width="30" height="30" />
+        <strong>CapKit</strong>
+        <span class="grow"></span>
+        <button
+          id="theme"
+          aria-label="Switch theme"
+          title="Switch theme"
+        ></button>
+      </header>
+      <p id="status" role="status"></p>
+      <nav class="row">
+        <button id="shot" aria-pressed="true">Screenshot</button>
+        <button id="record" aria-pressed="false">Record</button>
+      </nav>
+      <section id="modes">
+        <h2>Capture mode</h2>
+        <button data-mode="visible" aria-pressed="true">
+          <i>⛶</i>
+          <span>
+            Visible area
+            <small>What you see on screen</small>
+          </span>
+          <kbd>V</kbd>
+        </button>
+        <button data-mode="full" aria-pressed="false">
+          <i>↕</i>
+          <span>
+            Full page
+            <small>The entire scrollable page</small>
+          </span>
+          <kbd>F</kbd>
+        </button>
+        <button data-mode="region" aria-pressed="false">
+          <i>⬚</i>
+          <span>
+            Select region
+            <small>Crop a frozen screenshot</small>
+          </span>
+          <kbd>S</kbd>
+        </button>
+        <button class="primary" id="capture">Capture screenshot →</button>
+        <small id="shortcut">Shortcut · Alt + Shift + V</small>
+      </section>
+      <section id="video" hidden>
+        <h2>Video recording</h2>
+        <p>
+          Record a tab, window, screen or camera. Files stay on this device.
+        </p>
+        <button class="primary" id="recorder">Open recorder →</button>
+        <small>Keep the recorder tab open while recording.</small>
+        <button id="editor">Edit a local video</button>
+      </section>
+    </main>
+  </body>
+</html>

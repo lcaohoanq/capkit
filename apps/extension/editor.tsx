@@ -1,1 +1,0 @@
-import "../../packages/editor/main";

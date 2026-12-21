@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Screenshot editor · CapKit</title>
+    <link rel="icon" href="icons/capkit.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="screenshot.js"></script>
+  </head>
+  <body class="screenshot">
+    <main>
+      <header class="row">
+        <img src="icons/capkit.svg" alt="" width="30" height="30" />
+        <strong>CapKit</strong>
+        <span class="grow">Screenshot editor</span>
+        <button
+          id="theme"
+          aria-label="Switch theme"
+          title="Switch theme"
+        ></button>
+      </header>
+      <p id="status" role="status"></p>
+      <div id="tools" hidden class="panel sticky">
+        <div class="row">
+          <button id="crop">Crop</button>
+          <button id="number">Number</button>
+          <button id="arrow">Arrow</button>
+          <button id="frame" aria-pressed="false">Frame</button>
+          <label>
+            Color
+            <input
+              type="color"
+              id="color"
+              value="#e9edf2"
+              aria-label="Background color"
+            />
+          </label>
+          <button id="upload">Upload</button>
+          <input
+            hidden
+            type="file"
+            id="file"
+            accept="image/png,image/jpeg,image/webp"
+          />
+          <button
+            id="gallery"
+            aria-controls="backgrounds"
+            aria-expanded="false"
+          >
+            Wallpapers
+          </button>
+          <button id="undo">Undo</button>
+          <button id="copy">Copy</button>
+          <button class="primary" id="save">Save PNG</button>
+        </div>
+        <div id="settings" class="row" hidden>
+          <label>
+            Padding
+            <input id="padding" type="range" min="0" max="120" value="48" />
+          </label>
+          <label>
+            Corners
+            <input id="radius" type="range" min="0" max="48" value="16" />
+          </label>
+        </div>
+        <div
+          id="backgrounds"
+          class="row"
+          role="group"
+          aria-label="Bundled backgrounds"
+          hidden
+        ></div>
+      </div>
+      <canvas hidden id="canvas"></canvas>
+    </main>
+  </body>
+</html>
