@@ -11,7 +11,6 @@ import {
   Camera,
   ArrowRight,
   Check,
-  Undo2,
   Download,
   Copy,
   Sun,
@@ -22,7 +21,7 @@ import "../../packages/ui/tokens.css";
 import "../playground/style.css";
 import "./extension.css";
 import { wallpapers } from "../../packages/assets";
-import { drawingTools, StrokeOptions, type Tool } from "../../packages/ui/drawing";
+import { drawingTools, DrawingUndo, StrokeOptions, type Tool } from "../../packages/ui/drawing";
 import { crop } from "./geometry.js";
 type Listener = (
   message: { action?: string; key?: string },
@@ -497,11 +496,12 @@ function Editor() {
                 </label>
               </>
             )}
-            <IconButton
-              label="Undo"
-              icon={Undo2}
-              disabled={!edits.length}
-              onClick={() => edit(edits.slice(0, -1))}
+            <DrawingUndo
+              disabled={!edits.length && !draft && !drag}
+              onClick={() => {
+                if (draft || anchor.current) cancelGesture();
+                else edit(history => history.slice(0, -1));
+              }}
             />
             <button disabled={selecting || pending} onClick={() => save(true)}>
               <Copy />
