@@ -1,4 +1,4 @@
-import { drawingTools, StrokeOptions, type Tool } from "../../packages/ui/drawing";
+import { drawingTools, DrawingUndo, StrokeOptions, type Tool } from "../../packages/ui/drawing";
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -651,8 +651,8 @@ function DrawingPreview() {
           </button>
         ))}
         <div className="spacer" />
-        <Btn icon={Undo2} label="Undo" disabled={!marks.length}
-          onClick={() => draw(marks.slice(0, -1))} />
+        <DrawingUndo disabled={!marks.length && !draft}
+          onClick={() => draft ? preview(null) : draw(history => history.slice(0, -1))} />
       </div>
       <div className="media">
         <Scene />

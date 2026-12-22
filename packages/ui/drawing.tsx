@@ -1,5 +1,5 @@
 import React from "react";
-import { ArrowUpRight, Check, Hash, Pencil, RectangleHorizontal } from "lucide-react";
+import { ArrowUpRight, Check, Hash, Pencil, RectangleHorizontal, Undo2 } from "lucide-react";
 
 export const drawingTools = [
   ["Number", Hash],
@@ -43,5 +43,35 @@ export function StrokeOptions({ color, tint, width, resize }: {
         ))}
       </div>
     </div>
+  );
+}
+
+export function DrawingUndo({ disabled, onClick }: {
+  disabled: boolean;
+  onClick: () => void;
+}) {
+  const button = React.useRef<HTMLButtonElement>(null);
+  React.useEffect(() => {
+    function handleUndo(event: KeyboardEvent) {
+      if (
+        event.defaultPrevented || event.isComposing || event.altKey || event.shiftKey ||
+        !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "z"
+      ) return;
+      const target = event.target;
+      if (target instanceof HTMLElement &&
+          (target.isContentEditable || target.matches("input, textarea, select"))) return;
+      if (!button.current || button.current.disabled) return;
+      event.preventDefault();
+      button.current.click();
+    }
+    window.addEventListener("keydown", handleUndo);
+    return () => window.removeEventListener("keydown", handleUndo);
+  }, []);
+  return (
+    <button ref={button} className="icon" aria-label="Undo"
+      title="Undo (Ctrl+Z / ⌘Z)" aria-keyshortcuts="Control+Z Meta+Z"
+      disabled={disabled} onClick={onClick}>
+      <Undo2 />
+    </button>
   );
 }

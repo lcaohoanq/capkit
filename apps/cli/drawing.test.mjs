@@ -85,11 +85,29 @@ for (const scale of [1, 2]) {
     const expected = [546, 446, 255, 206, 69, 255];
     assert.deepEqual(await inspect(new Uint8Array(bytes)), expected);
     assert.deepEqual(await inspect(null), expected);
-    await click("Undo");
-    await click("Undo");
+    await page.keyboard.press("Control+Shift+z");
+    assert.equal(await canvas.evaluate(c => c.width), 546);
+    await page.keyboard.press("Control+z");
+    assert.equal(await canvas.evaluate(c => c.width), 1000 * scale + 96);
+    await page.keyboard.press("Meta+z");
     assert.deepEqual(await pixel(248, 168), blue);
     assert.notDeepEqual(await pixel(198, 248), [255, 206, 69, 255]);
+    await click("Undo");
+    assert.ok(await page.getByRole("button", { name: "Undo" }).isDisabled());
     await page.setViewportSize({ width: 375, height: 800 });
     assert.equal(await page.evaluate(() => document.body.scrollWidth), 375);
   });
 }
+
+
+test("Design Studio supports keyboard undo", async (t) => {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.goto(new URL("../../CapKit.html", import.meta.url).href);
+  await page.getByRole("button", { name: "Image editor" }).click();
+  await page.locator(".drawing-layer").click();
+  assert.ok(await page.getByRole("button", { name: "Undo" }).isEnabled());
+  await page.keyboard.press("Control+z");
+  assert.ok(await page.getByRole("button", { name: "Undo" }).isDisabled());
+});
