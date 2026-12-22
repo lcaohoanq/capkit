@@ -45,7 +45,10 @@ declare const chrome: {
       addListener(fn: Listener): void;
       removeListener(fn: Listener): void;
     };
-    sendMessage: (mode: string) => Promise<boolean>;
+    sendMessage(mode: string): Promise<boolean>;
+    sendMessage(request: { action: "copy"; mode: string }): Promise<
+      { key: string } | { error: string }
+    >;
   };
 };
 const params = new URLSearchParams(location.search);
@@ -63,8 +66,21 @@ async function openRecorder() {
   } else await chrome.tabs.create({ url });
   window.close();
 }
+async function takeScreenshot(key: string) {
+  const cache = await caches.open("captures");
+  const url = "https://capkit.invalid/capture/" + key;
+  const response = await cache.match(url);
+  if (!response) throw Error("Screenshot expired. Capture the page again.");
+  try {
+    return await response.blob();
+  } finally {
+    await cache.delete(url);
+  }
+}
+
 function Popup() {
   const [record, setRecord] = useState(false);
+  const [busy, setBusy] = useState(false);
   return (
     <>
       <div className="tabs">
@@ -72,7 +88,7 @@ function Popup() {
           <Camera />
           Screenshot
         </button>
-        <button aria-pressed={record} onClick={() => setRecord(true)}>
+        <button disabled={busy} aria-pressed={record} onClick={() => setRecord(true)}>
           <Video />
           Record
         </button>
@@ -101,14 +117,42 @@ function Popup() {
           </button>
         </>
       ) : (
-        <Screenshot />
+        <Screenshot busy={busy} setBusy={setBusy} />
       )}
     </>
   );
 }
-function Screenshot() {
+function Screenshot({ busy, setBusy }: {
+  busy: boolean;
+  setBusy: (value: boolean) => void;
+}) {
   const [choice, set] = useState(0),
     [message, say] = useState("");
+  const mode = options[choice][0];
+  async function copy() {
+    setBusy(true);
+    say("Capturing… Keep this popup open.");
+    let failure = "";
+    // Start the clipboard write on the click, even if stitching takes several seconds.
+    const png = async () => {
+      try {
+        const result = await chrome.runtime.sendMessage({ action: "copy", mode });
+        if ("error" in result) throw Error(result.error);
+        return await takeScreenshot(result.key);
+      } catch (error) {
+        failure = error instanceof Error ? error.message : "Capture failed.";
+        throw error;
+      }
+    };
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": png() })]);
+      say("Copied PNG to clipboard.");
+      window.setTimeout(() => window.close(), 600);
+    } catch {
+      say(failure || "Couldn’t copy. Check clipboard access or use Capture & edit.");
+      setBusy(false);
+    }
+  }
   async function start() {
     try {
       if (await chrome.runtime.sendMessage(options[choice][0])) window.close();
@@ -128,7 +172,11 @@ function Screenshot() {
             title={"Alt + Shift + " + key}
             key={mode}
             aria-pressed={choice === i}
-            onClick={() => set(i)}
+            disabled={busy}
+            onClick={() => {
+              set(i);
+              say("");
+            }}
           >
             <Icon />
             <span>
@@ -139,13 +187,23 @@ function Screenshot() {
           </button>
         );
       })}
-      <button className="primary" onClick={start}>
+      {mode !== "region" && (
+        <button className="primary" disabled={busy} onClick={copy}>
+          <Copy />
+          Capture &amp; copy
+        </button>
+      )}
+      <button
+        className={mode === "region" ? "primary" : "w-full"}
+        disabled={busy}
+        onClick={start}
+      >
         <Camera />
-        Capture screenshot
+        Capture &amp; edit
         <ArrowRight />
       </button>
       <small role="status">
-        {message || "Shortcut · Alt + Shift + " + options[choice][3]}
+        {message || "Capture & edit · Alt + Shift + " + options[choice][3]}
       </small>
     </>
   );
@@ -229,14 +287,9 @@ function Editor() {
   const [drag, update] = useState<Point | null>(null);
   useEffect(() => {
     async function load() {
-      const cache = await caches.open("captures");
-      const url = "https://capkit.invalid/capture/" + params.get("key");
-      const response = await cache.match(url);
-      if (!response) throw Error("Screenshot expired. Capture the page again.");
-      image.current = await createImageBitmap(await response.blob());
+      image.current = await createImageBitmap(await takeScreenshot(params.get("key")!));
       setReady(true);
       say("");
-      await cache.delete(url);
     }
     load().catch((e) => say(e.message));
     const cancel = (event: KeyboardEvent) => {

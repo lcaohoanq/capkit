@@ -146,8 +146,8 @@ async function full(tab) {
     await run("reset").catch(() => {});
   }
 }
-async function capture(mode, target) {
-  if (busy) return;
+async function capture(mode, target, copy = false) {
+  if (busy) return { error: "Capture in progress. Please wait." };
   busy = true;
   let url;
   try {
@@ -193,8 +193,10 @@ async function capture(mode, target) {
       prefix + key,
       new Response(blob, { headers: { "Content-Type": "image/png" } }),
     );
+    if (copy) return { key };
     url = "popup.html?" + new URLSearchParams({ mode, key });
   } catch (error) {
+    if (copy) return { error: error.message };
     url = "popup.html?" + new URLSearchParams({ error: error.message });
   } finally {
     busy = false;
@@ -204,10 +206,12 @@ async function capture(mode, target) {
 export function registerCapture() {
   chrome.commands.onCommand.addListener(capture);
   chrome.runtime.onMessage.addListener((mode, sender, reply) => {
-    if (
-      sender.id === chrome.runtime.id &&
-      ["visible", "full", "region"].includes(mode)
-    ) {
+    if (sender.id !== chrome.runtime.id) return;
+    if (mode?.action === "copy" && ["visible", "full"].includes(mode.mode)) {
+      capture(mode.mode, undefined, true).then(reply);
+      return true;
+    }
+    if (["visible", "full", "region"].includes(mode)) {
       if (busy) {
         reply(false);
         return;
