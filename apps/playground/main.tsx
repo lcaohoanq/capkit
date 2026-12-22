@@ -16,6 +16,7 @@ import {
   Maximize,
   Minimize,
   Camera,
+  Copy,
   Video,
   Scan,
   ScanLine,
@@ -284,15 +285,21 @@ export function Preview({
           );
         })}
         {record && [0, 1, 2, 3].map(setting)}
+        {!record && choice !== 2 && (
+          <button className="primary" onClick={() => say("Preview only · Copied PNG to clipboard")}>
+            <Copy />
+            Capture &amp; copy
+          </button>
+        )}
         <button
-          className="primary"
+          className={record || choice === 2 ? "primary" : "w-full"}
           onClick={() => {
             setSource(choice);
             record ? start() : go(2);
           }}
         >
           {record ? <Video /> : <Camera />}
-          {record ? "Start recording" : "Capture screenshot"}
+          {record ? "Start recording" : "Capture & edit"}
           <ArrowRight />
         </button>
       </>

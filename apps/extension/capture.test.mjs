@@ -212,3 +212,25 @@ test("region command works without URL metadata and reuses the open editor", asy
   assert.deepEqual(request, { action: "crop", key });
   assert.equal(editors.length, 1);
 });
+
+test("instant capture reports restricted pages without opening a tab", async () => {
+  let listener;
+  const opened = [];
+  globalThis.chrome = {
+    runtime: {
+      id: "capkit",
+      getURL: path => "chrome-extension://capkit/" + path,
+      onMessage: { addListener: fn => (listener = fn) },
+    },
+    commands: { onCommand: { addListener() {} } },
+    tabs: {
+      query: async () => [{ id: 1, windowId: 1, url: "chrome://settings/" }],
+      create: async options => opened.push(options),
+    },
+  };
+  (await import("./worker.js?instant")).registerCapture();
+  const result = await new Promise(resolve =>
+    listener({ action: "copy", mode: "visible" }, { id: "capkit" }, resolve));
+  assert.match(result.error, /restricted/);
+  assert.deepEqual(opened, []);
+});

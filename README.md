@@ -34,7 +34,9 @@ pnpm extension
 
 ## Take a screenshot
 
-Choose **Visible area**, **Select region**, or **Full page**. Draw freehand with **Pen**, drag a **Rectangle**, or add arrows and numbered steps, pick a frame and wallpaper, then copy or save the PNG. Press **Ctrl+Z** (**⌘Z** on Mac) to undo the last annotation or crop. Save before closing the editor.
+Open CapKit and click **Capture & copy** to copy the visible area as a PNG. The popup closes automatically when the image is ready to paste. For a scrolling screenshot, choose **Full page** first and keep the popup open until copying finishes.
+
+Choose **Capture & edit** to open the screenshot editor. **Select region** always opens the editor for cropping. Draw freehand with **Pen**, drag a **Rectangle**, or add arrows and numbered steps, pick a frame and wallpaper, then copy or save the PNG. Press **Ctrl+Z** (**⌘Z** on Mac) to undo the last annotation or crop. Save before closing the editor.
 
 <details>
 <summary>Keyboard shortcuts and full-page capture limits</summary>
@@ -191,6 +193,8 @@ Serve the fixture with `python3 -m http.server 8123 --bind 127.0.0.1 --directory
 
 <details>
 <summary>Screenshot checklist</summary>
+
+After building, run `node --test apps/cli/instant.test.mjs` to verify one-click capture and paste from the Chromium toolbar popup. This replaces the clipboard contents.
 
 After `npm run standalone`, run `node --test apps/cli/drawing.test.mjs` with Playwright Chromium installed to check pen and rectangle annotations, cropping, framing, undo, clipboard paste and PNG output in the unpacked editor. The test uses a local fixture and replaces the clipboard contents.
 
