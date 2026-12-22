@@ -234,3 +234,38 @@ test("instant capture reports restricted pages without opening a tab", async () 
   assert.match(result.error, /restricted/);
   assert.deepEqual(opened, []);
 });
+
+test("instant capture removes the PNG if the requesting popup closed", async () => {
+  let listener, stored, deleted;
+  globalThis.chrome = {
+    runtime: {
+      id: "capkit",
+      getURL: path => "chrome-extension://capkit/" + path,
+      onMessage: { addListener: fn => (listener = fn) },
+      getContexts: async filter => {
+        if (filter.contextTypes) return [{ contextId: "closed-popup" }];
+        assert.deepEqual(filter.contextIds, ["closed-popup"]);
+        return [];
+      },
+    },
+    commands: { onCommand: { addListener() {} } },
+    tabs: {
+      query: async () => [{ id: 1, windowId: 1 }],
+      captureVisibleTab: async () => "data:image/png;base64,AA==",
+    },
+  };
+  globalThis.caches = {
+    open: async () => ({
+      keys: async () => [],
+      put: async key => { stored = key; },
+      delete: async key => { deleted = key; },
+    }),
+  };
+  (await import("./worker.js?closed")).registerCapture();
+  const result = await new Promise(resolve =>
+    listener({ action: "copy", mode: "visible" },
+      { id: "capkit" }, resolve));
+  assert.equal(result.error, "Capture popup closed.");
+  assert.equal(new URL(stored).searchParams.get("copy"), "closed-popup");
+  assert.equal(deleted, stored);
+});

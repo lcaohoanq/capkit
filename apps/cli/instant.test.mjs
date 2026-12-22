@@ -73,6 +73,13 @@ for (const mode of ["visible", "full"]) {
       });
       return document.scrollingElement.scrollHeight;
     });
+    const editorKey = await worker.evaluate(async () => {
+      const cache = await caches.open("captures");
+      const key = "https://capkit.invalid/capture/editor?time=" + Date.now();
+      await cache.put(key, new Response("editor"));
+      await cache.put(key + "&copy=" + crypto.randomUUID(), new Response("abandoned"));
+      return key;
+    });
     const popup = await openPopup(context, page, worker);
     for (let i = 0; i < 50 && !await popup('!!document.querySelector(".primary")'); i++)
       await page.waitForTimeout(50);
@@ -87,12 +94,14 @@ for (const mode of ["visible", "full"]) {
     assert.equal(status, "Copied PNG to clipboard.");
     assert.equal(context.pages().length, 1);
     assert.equal(await page.evaluate(() => scrollY), 400);
-    assert.equal(await worker.evaluate(async () => (await (await caches.open("captures")).keys()).length), 0);
+    const remaining = await worker.evaluate(async () =>
+      (await (await caches.open("captures")).keys()).map(request => request.url));
+    assert.deepEqual(remaining, [editorKey]);
     const popupOpen = () => worker.evaluate(async () =>
       (await chrome.runtime.getContexts({ contextTypes: ["POPUP"] })).length > 0);
     for (let i = 0; i < 30 && await popupOpen(); i++) await page.waitForTimeout(50);
     assert.equal(await popupOpen(), false);
-    await page.keyboard.press("Control+v");
+    await page.keyboard.press("ControlOrMeta+v");
     const result = await page.evaluate(async () => {
       const file = await window.pasted;
       const image = await createImageBitmap(file);

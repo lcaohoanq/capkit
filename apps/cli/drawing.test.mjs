@@ -90,7 +90,7 @@ for (const scale of [1, 2]) {
         }, { once: true });
       });
     });
-    await page.keyboard.press("Control+v");
+    await page.keyboard.press("ControlOrMeta+v");
     const download = page.waitForEvent("download");
     await click("Save PNG");
     const bytes = await readFile(await (await download).path());
