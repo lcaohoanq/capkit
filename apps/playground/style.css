@@ -416,3 +416,34 @@ output {
     gap: 5px;
   }
 }
+.drawing-tools {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.drawing-layer {
+  position: absolute;
+  inset: 0;
+  cursor: crosshair;
+  touch-action: none;
+}
+.ink-options {
+  gap: 20px;
+  margin-bottom: 10px;
+}
+.ink-options button {
+  height: 32px;
+  width: 40px;
+  padding: 0;
+}
+.ink-options > div:first-child button {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid #80808055;
+}
+.ink-options i {
+  width: 22px;
+  border-radius: 6px;
+  background: currentColor;
+}
