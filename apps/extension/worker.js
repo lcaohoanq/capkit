@@ -178,6 +178,10 @@ async function capture(mode, target, copy = false) {
       throw Error(
         "Browser pages are restricted. Switch to a website and try again.",
       );
+    const popupIds = copy
+      ? (await chrome.runtime.getContexts({ contextTypes: ["POPUP"] })).map(p => p.contextId)
+      : [];
+    if (copy && !popupIds.length) return { error: "Capture popup closed." };
     const blob = mode === "full" ? await full(tab) : await frame(tab);
     const id = crypto.randomUUID();
     const cache = await caches.open("captures");
@@ -188,12 +192,22 @@ async function capture(mode, target, copy = false) {
         3600000
       )
         await cache.delete(request);
-    const key = id + "?time=" + Date.now();
+    const params = new URLSearchParams({ time: String(Date.now()) });
+    for (const popupId of popupIds) params.append("copy", popupId);
+    const key = id + "?" + params;
     await cache.put(
       prefix + key,
       new Response(blob, { headers: { "Content-Type": "image/png" } }),
     );
-    if (copy) return { key };
+    if (copy) {
+      // The popup may have closed while stitching, even before another popup opened.
+      const owners = await chrome.runtime.getContexts({ contextIds: popupIds });
+      if (!owners.length) {
+        await cache.delete(prefix + key);
+        return { error: "Capture popup closed." };
+      }
+      return { key };
+    }
     url = "popup.html?" + new URLSearchParams({ mode, key });
   } catch (error) {
     if (copy) return { error: error.message };

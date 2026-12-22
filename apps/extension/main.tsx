@@ -39,8 +39,8 @@ declare const chrome: {
   runtime: {
     getURL: (path: string) => string;
     getContexts: (filter: {
-      documentUrls: string[];
-    }) => Promise<{ windowId: number; tabId: number }[]>;
+      documentUrls?: string[];
+    }) => Promise<{ windowId: number; tabId: number; contextId: string }[]>;
     onMessage: {
       addListener(fn: Listener): void;
       removeListener(fn: Listener): void;
@@ -78,7 +78,22 @@ async function takeScreenshot(key: string) {
   }
 }
 
+async function cleanAbandonedCopies() {
+  const cache = await caches.open("captures");
+  // Snapshot keys first so a newly opened popup cannot lose its pending copy.
+  const requests = await cache.keys();
+  const contexts = await chrome.runtime.getContexts({});
+  const live = new Set(contexts.map(context => context.contextId));
+  for (const request of requests) {
+    const owners = new URL(request.url).searchParams.getAll("copy");
+    if (owners.length && !owners.some(id => live.has(id))) await cache.delete(request);
+  }
+}
+
 function Popup() {
+  useEffect(() => {
+    void cleanAbandonedCopies().catch(console.warn);
+  }, []);
   const [record, setRecord] = useState(false);
   const [busy, setBusy] = useState(false);
   return (
