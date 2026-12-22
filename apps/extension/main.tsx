@@ -304,6 +304,7 @@ function Editor() {
   const inset = frame ? padding : 0;
   const ref = image.current;
   const box = bounds ?? { x: 0, y: 0, w: ref?.width || 1, h: ref?.height || 1 };
+  const ratio = (box.w + 2 * inset) / (box.h + 2 * inset);
   useEffect(() => {
     if (!wallpaper) {
       setLoaded(null);
@@ -626,6 +627,7 @@ function Editor() {
       <div className="capture-surface" hidden={!ready}>
         <canvas
           ref={canvas}
+          style={{ width: `min(100cqw, ${100 * ratio}cqh)` }}
           onPointerDown={(e) => {
             if (!e.isPrimary || e.button !== 0) return;
             say("");

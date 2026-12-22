@@ -12,9 +12,14 @@
   margin-top: 12px;
 }
 .editor {
-  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
   text-align: center;
   background: var(--bg);
+}
+.editor > * {
+  flex-shrink: 0;
 }
 .editor p {
   color: var(--muted);
@@ -65,6 +70,7 @@ canvas {
 }
 
 .wallpapers {
+  width: 100%;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(66px, 1fr));
   gap: 8px;
@@ -133,11 +139,12 @@ canvas {
   justify-content: center;
   margin-top: 12px;
 }
-.capture-surface {
+.capture-surface:not([hidden]) {
   position: relative;
-  width: fit-content;
-  max-width: 100%;
-  margin: auto;
+  flex: 1 0 100px;
+  container-type: size;
+  display: grid;
+  place-items: center;
 }
 .capture-surface canvas {
   display: block;
@@ -145,5 +152,6 @@ canvas {
 .stroke-preview {
   position: absolute;
   inset: 0;
+  height: 100%;
   pointer-events: none;
 }
