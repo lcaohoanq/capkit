@@ -34,7 +34,7 @@ pnpm extension
 
 ## Take a screenshot
 
-Choose **Visible area**, **Select region**, or **Full page**. Add arrows or numbered steps, pick a frame and wallpaper, then copy or save the PNG. Save before closing the editor.
+Choose **Visible area**, **Select region**, or **Full page**. Draw freehand with **Pen**, drag a **Rectangle**, or add arrows and numbered steps, pick a frame and wallpaper, then copy or save the PNG. Save before closing the editor.
 
 <details>
 <summary>Keyboard shortcuts and full-page capture limits</summary>
@@ -191,6 +191,8 @@ Serve the fixture with `python3 -m http.server 8123 --bind 127.0.0.1 --directory
 
 <details>
 <summary>Screenshot checklist</summary>
+
+After building, run `node --test apps/cli/drawing.test.mjs` with Playwright Chromium installed to check pen and rectangle annotations, cropping, framing, undo, clipboard paste and PNG output in the unpacked editor. The test uses a local fixture and replaces the clipboard contents.
 
 - Start midway down the page. Verify the saved full image has a single header, rows 0 through 44 in order and the footer. Check the original scroll position.
 - Repeat at 1× and 2× display scale. Crop in both drag directions and test Escape.

@@ -22,6 +22,7 @@ import "../../packages/ui/tokens.css";
 import "../playground/style.css";
 import "./extension.css";
 import { wallpapers } from "../../packages/assets";
+import { drawingTools, StrokeOptions, type Tool } from "../../packages/ui/drawing";
 import { crop } from "./geometry.js";
 type Listener = (
   message: { action?: string; key?: string },
@@ -151,6 +152,25 @@ function Screenshot() {
   );
 }
 type Point = { x: number; y: number };
+type Stroke = {
+  kind: "Pen" | "Rectangle";
+  start: Point;
+  end: Point;
+  path: string;
+  color: string;
+  width: number;
+};
+
+function extend(stroke: Stroke, end: Point): Stroke {
+  const { start, path, kind } = stroke;
+  return {
+    ...stroke, end,
+    path: kind === "Pen"
+      ? path + " L" + end.x + " " + end.y
+      : `M${start.x} ${start.y} H${end.x} V${end.y} H${start.x} Z`,
+  };
+}
+
 function Editor() {
   const canvas = useRef<HTMLCanvasElement>(null),
     image = useRef<ImageBitmap | null>(null),
@@ -159,10 +179,20 @@ function Editor() {
     [message, say] = useState("Loading screenshot…"),
     [ready, setReady] = useState(false);
   type Edit =
+    | Stroke
     | { kind: "crop"; box: ReturnType<typeof crop> }
     | { kind: "mark"; x: number; y: number; arrow: boolean };
   const [edits, edit] = useState<Edit[]>([]);
-  const [arrow, tool] = useState(false);
+  const [tool, pick] = useState<Tool>("Number");
+  const [color, tint] = useState("#55e4ac");
+  const [width, resize] = useState(5);
+  const [draft, preview] = useState<Stroke | null>(null);
+  const drawing = !selecting && (tool === "Pen" || tool === "Rectangle");
+  function cancelGesture() {
+    anchor.current = null;
+    update(null);
+    preview(null);
+  }
   const [frame, setFrame] = useState(false);
   const [background, setBackground] = useState("#e9edf2");
   const [wallpaper, setWallpaper] = useState<string | null>(null);
@@ -188,6 +218,7 @@ function Editor() {
   useEffect(() => {
     const listener: Listener = (msg, _, reply) => {
       if (msg.action === "crop" && msg.key === params.get("key")) {
+        cancelGesture();
         select(true);
         say("");
         reply(true);
@@ -211,8 +242,7 @@ function Editor() {
     load().catch((e) => say(e.message));
     const cancel = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        anchor.current = null;
-        update(null);
+        cancelGesture();
         select(false);
       }
     };
@@ -292,18 +322,25 @@ function Editor() {
     ctx.font = "bold " + r + "px sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    edits
-      .filter((item) => item.kind === "mark")
-      .forEach((m, i) => {
-        const x = m.x - box.x + inset,
-          y = m.y - box.y + inset;
+    // Keep edits in source pixels so cropping and framing never move them.
+    ctx.translate(inset - box.x, inset - box.y);
+    let number = 0;
+    for (const m of edits) {
+      if (m.kind === "crop") continue;
+      if (m.kind === "mark") {
         ctx.fillStyle = "#25edaa";
         ctx.beginPath();
-        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.arc(m.x, m.y, r, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = "#102922";
-        ctx.fillText(m.arrow ? "↗" : String(i + 1), x, y);
-      });
+        ctx.fillText(m.arrow ? "↗" : String(++number), m.x, m.y);
+      } else {
+        ctx.strokeStyle = m.color;
+        ctx.lineWidth = m.width;
+        ctx.lineJoin = ctx.lineCap = "round";
+        ctx.stroke(new Path2D(m.path));
+      }
+    }
     ctx.restore();
     if (frame) ctx.restore();
     if (drag && anchor.current) {
@@ -340,6 +377,12 @@ function Editor() {
         box.h,
     };
   }
+  function sourcePoint(p: Point) {
+    return {
+      x: box.x + Math.max(0, Math.min(1, p.x)) * box.w,
+      y: box.y + Math.max(0, Math.min(1, p.y)) * box.h,
+    };
+  }
   async function save(copy: boolean) {
     try {
       const blob = await new Promise<Blob>((resolve, reject) =>
@@ -369,6 +412,7 @@ function Editor() {
             <button
               aria-pressed={selecting}
               onClick={() => {
+                cancelGesture();
                 select(!selecting);
                 say("");
               }}
@@ -376,24 +420,18 @@ function Editor() {
               <BoxSelect />
               Crop
             </button>
-            <button
-              aria-pressed={!arrow && !selecting}
-              onClick={() => {
-                select(false);
-                tool(false);
-              }}
-            >
-              Number
-            </button>
-            <button
-              aria-pressed={arrow && !selecting}
-              onClick={() => {
-                select(false);
-                tool(true);
-              }}
-            >
-              Arrow
-            </button>
+            {drawingTools.map(([name, Icon]) => (
+              <button key={name} aria-pressed={!selecting && tool === name}
+                onClick={() => {
+                  cancelGesture();
+                  select(false);
+                  pick(name);
+                  say("");
+                }}>
+                <Icon />
+                {name}
+              </button>
+            ))}
             <button aria-pressed={frame} onClick={() => setFrame(!frame)}>
               <Frame />
               Frame
@@ -480,6 +518,9 @@ function Editor() {
           </>
         )}
       </div>
+      {ready && drawing && (
+        <StrokeOptions color={color} tint={tint} width={width} resize={resize} />
+      )}
       {ready && gallery && (
         <div
           className="wallpapers"
@@ -525,55 +566,76 @@ function Editor() {
                 2 * inset +
                 " × " +
                 (box.h + 2 * inset) +
-                " px · Click to annotate"}
+                " px · " +
+                (drawing ? (tool === "Pen" ? "Drag to draw freehand" : "Drag to draw a rectangle") +
+                  " · Esc cancels" : "Click to annotate")}
       </p>
-      <canvas
-        hidden={!ready}
-        ref={canvas}
-        onPointerDown={(e) => {
-          if (!e.isPrimary || e.button !== 0) return;
-          say("");
-          const p = point(e);
-          if (p.x < 0 || p.x > 1 || p.y < 0 || p.y > 1) return;
-          if (!selecting) {
-            edit([
-              ...edits,
-              {
-                kind: "mark",
-                x: box.x + p.x * box.w,
-                y: box.y + p.y * box.h,
-                arrow,
-              },
-            ]);
-            return;
-          }
-          e.currentTarget.setPointerCapture(e.pointerId);
-          anchor.current = point(e);
-        }}
-        onPointerMove={(e) => {
-          if (anchor.current) update(point(e));
-        }}
-        onPointerCancel={() => {
-          anchor.current = null;
-          update(null);
-        }}
-        onPointerUp={(e) => {
-          if (!anchor.current) return;
-          const next = crop(anchor.current, point(e), box.w, box.h);
-          anchor.current = null;
-          update(null);
-          if (next.w && next.h) {
-            edit([
-              ...edits,
-              {
-                kind: "crop",
-                box: { ...next, x: box.x + next.x, y: box.y + next.y },
-              },
-            ]);
-            select(false);
-          }
-        }}
-      />
+      <div className="capture-surface" hidden={!ready}>
+        <canvas
+          ref={canvas}
+          onPointerDown={(e) => {
+            if (!e.isPrimary || e.button !== 0) return;
+            say("");
+            const p = point(e);
+            if (p.x < 0 || p.x > 1 || p.y < 0 || p.y > 1) return;
+            const start = sourcePoint(p);
+            if (selecting) {
+              anchor.current = p;
+            } else if (tool === "Pen" || tool === "Rectangle") {
+              preview({
+                kind: tool, start, end: start, color, width,
+                path: `M${start.x} ${start.y}`,
+              });
+            } else {
+              edit([...edits, { kind: "mark", ...start, arrow: tool === "Arrow" }]);
+              return;
+            }
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }}
+          onPointerMove={(e) => {
+            if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+            if (anchor.current) update(point(e));
+            if (draft) preview(extend(draft, sourcePoint(point(e))));
+          }}
+          onLostPointerCapture={cancelGesture}
+          onPointerCancel={cancelGesture}
+          onPointerUp={(e) => {
+            if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+            if (draft) {
+              const stroke = extend(draft, sourcePoint(point(e)));
+              const { start, end } = stroke;
+              if (stroke.kind === "Pen" || (start.x !== end.x && start.y !== end.y))
+                edit([...edits, stroke]);
+              preview(null);
+              return;
+            }
+            if (!anchor.current) return;
+            const next = crop(anchor.current, point(e), box.w, box.h);
+            anchor.current = null;
+            update(null);
+            if (next.w && next.h) {
+              edit([
+                ...edits,
+                {
+                  kind: "crop",
+                  box: { ...next, x: box.x + next.x, y: box.y + next.y },
+                },
+              ]);
+              select(false);
+            }
+          }}
+        />
+        {draft && (
+          <svg className="scene stroke-preview" aria-hidden="true"
+            viewBox={`${box.x - inset} ${box.y - inset} ${box.w + 2 * inset} ${box.h + 2 * inset}`}>
+            <clipPath id="shot">
+              <rect x={box.x} y={box.y} width={box.w} height={box.h} rx={frame ? radius : 0} />
+            </clipPath>
+            <path clipPath="url(#shot)" d={draft.path} stroke={draft.color}
+              strokeWidth={draft.width} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          </svg>
+        )}
+      </div>
     </>
   );
 }

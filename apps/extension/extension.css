@@ -129,3 +129,21 @@ canvas {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+.editor .ink-options {
+  justify-content: center;
+  margin-top: 12px;
+}
+.capture-surface {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin: auto;
+}
+.capture-surface canvas {
+  display: block;
+}
+.stroke-preview {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
