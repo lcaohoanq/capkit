@@ -36,6 +36,9 @@ import {
   History,
   PanelTop,
   ArrowUpRight,
+  Pencil,
+  RectangleHorizontal,
+  Hash,
   BoxSelect,
   X,
   Smartphone,
@@ -442,9 +445,7 @@ function Editor({
   const [history, save] = useState<Clip[][]>([[{ a: 0, b: 60 }]]),
     [index, move] = useState(0),
     [pos, seek] = useState(20),
-    [playing, play] = useState(false),
-    [tool, pick] = useState(0),
-    [items, draw] = useState<{ x: number; y: number; type: number }[]>([]);
+    [playing, play] = useState(false);
   const clips = history[index],
     duration = clips.reduce((s, c) => s + c.b - c.a, 0);
   let offset = 0;
@@ -487,35 +488,13 @@ function Editor({
           Export preview
         </button>
       </div>
-      <div
-        className="media"
-        style={{ cursor: video ? "default" : "crosshair" }}
-        onClick={(e) => {
-          if (video) return;
-          const r = e.currentTarget.getBoundingClientRect();
-          draw([
-            ...items,
-            {
-              x: ((e.clientX - r.left) * 100) / r.width,
-              y: ((e.clientY - r.top) * 100) / r.height,
-              type: tool,
-            },
-          ]);
-        }}
-      >
-        <div
-          style={{
-            transform: video ? "scale(" + (1 + sourceTime / 250) + ")" : "",
-          }}
-        >
-          <Scene />
+      {video && (
+        <div className="media">
+          <div style={{ transform: "scale(" + (1 + sourceTime / 250) + ")" }}>
+            <Scene />
+          </div>
         </div>
-        {items.map((v, i) => (
-          <span key={i} style={{ left: v.x + "%", top: v.y + "%" }}>
-            {v.type ? <ArrowUpRight /> : i + 1}
-          </span>
-        ))}
-      </div>
+      )}
       {video ? (
         <>
           <div className="row wrap">
@@ -635,27 +614,119 @@ function Editor({
           )}
         </>
       ) : (
-        <>
-          <div className="row wrap">
-            <button aria-pressed={!tool} onClick={() => pick(0)}>
-              Number
-            </button>
-            <button aria-pressed={!!tool} onClick={() => pick(1)}>
-              <ArrowUpRight />
-              Arrow
-            </button>
-            <Btn
-              icon={Undo2}
-              label="Undo"
-              disabled={!items.length}
-              onClick={() => draw(items.slice(0, -1))}
-            />
-          </div>
-          <small>Click the image to place an annotation.</small>
-        </>
+        <DrawingPreview />
       )}
     </>
   );
 }
 if (typeof document !== "undefined")
   createRoot(document.getElementById("root")!).render(<Studio />);
+
+const drawingTools = [
+  ["Number", Hash],
+  ["Arrow", ArrowUpRight],
+  ["Pen", Pencil],
+  ["Rectangle", RectangleHorizontal],
+] as const;
+const inks = [
+  ["Mint", "#55e4ac"], ["Gold", "#ffce45"], ["Blue", "#2663ff"],
+  ["White", "#ffffff"], ["Ink", "#20242c"],
+] as const;
+type Point = { x: number; y: number };
+type Mark = {
+  tool: typeof drawingTools[number][0];
+  points: Point[];
+  color: string;
+  width: number;
+};
+
+function DrawingPreview() {
+  const [tool, pick] = useState<Mark["tool"]>("Pen");
+  const [color, tint] = useState<string>(inks[0][1]);
+  const [width, resize] = useState(5);
+  const [marks, draw] = useState<Mark[]>([]);
+  const [draft, preview] = useState<Mark | null>(null);
+  const drawing = tool === "Pen" || tool === "Rectangle";
+  function point(e: React.PointerEvent<SVGSVGElement>) {
+    const r = e.currentTarget.getBoundingClientRect();
+    return {
+      x: 800 * Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)),
+      y: 400 * Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)),
+    };
+  }
+  let number = 0;
+  return (
+    <>
+      <div className="row wrap drawing-tools" role="group" aria-label="Annotations">
+        {drawingTools.map(([name, Icon]) => (
+          <button key={name} aria-pressed={tool === name} onClick={() => pick(name)}>
+            <Icon />{name}
+          </button>
+        ))}
+        <div className="spacer" />
+        <Btn icon={Undo2} label="Undo" disabled={!marks.length}
+          onClick={() => draw(marks.slice(0, -1))} />
+      </div>
+      <div className="media">
+        <Scene />
+        <svg className="scene drawing-layer" viewBox="0 0 800 400"
+          aria-label="Sample image annotation layer"
+          onPointerDown={e => {
+            if (!e.isPrimary || e.button !== 0 || draft) return;
+            e.currentTarget.setPointerCapture(e.pointerId);
+            preview({ tool, color, width, points: [point(e)] });
+          }}
+          onPointerMove={e => {
+            if (!draft || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
+            if (draft.tool === "Pen" || draft.tool === "Rectangle")
+              preview({ ...draft, points: [...(draft.tool === "Pen" ? draft.points : [draft.points[0]]), point(e)] });
+          }}
+          onLostPointerCapture={() => preview(null)}
+          onPointerCancel={() => preview(null)}
+          onPointerUp={e => {
+            if (!draft || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
+            const end = point(e), start = draft.points[0];
+            if (draft.tool !== "Rectangle" || (start.x !== end.x && start.y !== end.y))
+              draw([...marks, { ...draft, points: [...draft.points, end] }]);
+            preview(null);
+          }}>
+          {(draft ? [...marks, draft] : marks).map(({ tool, points, color, width }, i) => {
+            const a = points[0], b = points.at(-1)!;
+            if (tool === "Number" || tool === "Arrow")
+              return <g key={i} transform={`translate(${a.x} ${a.y})`}>
+                <circle r="17" fill="#55e4ac" />
+                <text y="6" textAnchor="middle" fontSize="19" fontWeight="700" fill="#102922">
+                  {tool === "Number" ? ++number : "↗"}
+                </text>
+              </g>;
+            return <g key={i} fill="none" stroke={color} strokeWidth={width}
+              strokeLinecap="round" strokeLinejoin="round">
+              {tool === "Pen" ?
+                <polyline points={points.map(p => p.x + "," + p.y).join(" ")} /> :
+                <rect x={Math.min(a.x,b.x)} y={Math.min(a.y,b.y)}
+                  width={Math.abs(a.x-b.x)} height={Math.abs(a.y-b.y)} />}
+            </g>;
+          })}
+        </svg>
+      </div>
+      {drawing && <div className="row wrap ink-options">
+        <div className="row" role="group" aria-label="Stroke color">
+          {inks.map(([name, value]) => (
+            <button key={name} aria-label={name} aria-pressed={color === value}
+              style={{ background: value, color: ["Ink","Blue"].includes(name) ? "white" : "#102922" }}
+              onClick={() => tint(value)}>{color === value && <Check />}</button>
+          ))}
+        </div>
+        <div className="row" role="group" aria-label="Stroke width">
+          {[2,5,9].map(size => (
+            <button key={size} aria-label={size + " px"} aria-pressed={width === size}
+              onClick={() => resize(size)}><i style={{height:size}} /></button>
+          ))}
+        </div>
+      </div>}
+      <small role="status">{tool === "Pen" ? "Drag to draw freehand." :
+        tool === "Rectangle" ? "Drag from one corner to the opposite corner." :
+        "Click the image to place an annotation."}</small>
+    </>
+  );
+}
