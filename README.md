@@ -216,3 +216,13 @@ After `npm run standalone`, run `node --test apps/cli/drawing.test.mjs` with Pla
 </details>
 
 See the [product plan](plan.md) and [implementation checklist](task.md).
+
+## Automated GitHub releases
+
+Pull requests targeting `main` run the build, unit tests, and Chromium checks. Download the **capkit-release** artifact from the workflow run to inspect the proposed build.
+
+Each successful push to `main` publishes a [GitHub release](https://github.com/lcaohoanq/capkit/releases) with generated notes, a Chromium extension ZIP, the standalone `CapKit-Editor.html`, and `SHA256SUMS.txt`. Run `sha256sum -c SHA256SUMS.txt` in the download directory to verify both files.
+
+The workflow queues pushes and increments the patch number from the highest stable `vX.Y.Z` tag or the extension package version, whichever is higher. It ignores variant tags such as `v0.4.4-lite`. The build uses the new version in its manifest and tags the tested commit without committing a version change back to `main`. Rerunning a published commit keeps its existing release.
+
+Only the publish job receives write access via GitHub's built-in token. If publication fails, inspect the run and any draft release before retrying. The workflow leaves existing drafts and published releases untouched.
