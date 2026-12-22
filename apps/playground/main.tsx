@@ -1,3 +1,4 @@
+import { drawingTools, StrokeOptions, type Tool } from "../../packages/ui/drawing";
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -35,10 +36,6 @@ import {
   Check,
   History,
   PanelTop,
-  ArrowUpRight,
-  Pencil,
-  RectangleHorizontal,
-  Hash,
   BoxSelect,
   X,
   Smartphone,
@@ -622,19 +619,9 @@ function Editor({
 if (typeof document !== "undefined")
   createRoot(document.getElementById("root")!).render(<Studio />);
 
-const drawingTools = [
-  ["Number", Hash],
-  ["Arrow", ArrowUpRight],
-  ["Pen", Pencil],
-  ["Rectangle", RectangleHorizontal],
-] as const;
-const inks = [
-  ["Mint", "#55e4ac"], ["Gold", "#ffce45"], ["Blue", "#2663ff"],
-  ["White", "#ffffff"], ["Ink", "#20242c"],
-] as const;
 type Point = { x: number; y: number };
 type Mark = {
-  tool: typeof drawingTools[number][0];
+  tool: Tool;
   points: Point[];
   color: string;
   width: number;
@@ -642,7 +629,7 @@ type Mark = {
 
 function DrawingPreview() {
   const [tool, pick] = useState<Mark["tool"]>("Pen");
-  const [color, tint] = useState<string>(inks[0][1]);
+  const [color, tint] = useState("#55e4ac");
   const [width, resize] = useState(5);
   const [marks, draw] = useState<Mark[]>([]);
   const [draft, preview] = useState<Mark | null>(null);
@@ -709,21 +696,7 @@ function DrawingPreview() {
           })}
         </svg>
       </div>
-      {drawing && <div className="row wrap ink-options">
-        <div className="row" role="group" aria-label="Stroke color">
-          {inks.map(([name, value]) => (
-            <button key={name} aria-label={name} aria-pressed={color === value}
-              style={{ background: value, color: ["Ink","Blue"].includes(name) ? "white" : "#102922" }}
-              onClick={() => tint(value)}>{color === value && <Check />}</button>
-          ))}
-        </div>
-        <div className="row" role="group" aria-label="Stroke width">
-          {[2,5,9].map(size => (
-            <button key={size} aria-label={size + " px"} aria-pressed={width === size}
-              onClick={() => resize(size)}><i style={{height:size}} /></button>
-          ))}
-        </div>
-      </div>}
+      {drawing && <StrokeOptions color={color} tint={tint} width={width} resize={resize} />}
       <small role="status">{tool === "Pen" ? "Drag to draw freehand." :
         tool === "Rectangle" ? "Drag from one corner to the opposite corner." :
         "Click the image to place an annotation."}</small>
